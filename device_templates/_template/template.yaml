@@ -1,0 +1,48 @@
+# Copy this folder to device_templates/<your_device>/ and fill it in.
+# Folders starting with "_" are ignored by the registry.
+name: my_device
+display_name: My Device
+device_type: transistor   # transistor | memristor | diode | ...
+version: 0.1.0
+description: >
+  One paragraph: what the device is and what the network predicts.
+
+terminals: [a, b]
+inputs: [v]               # model inputs (terminal voltages, state variables)
+outputs: [i]              # model outputs (currents, charges, state rates)
+
+data:
+  default_source: synthetic
+  sources:
+    synthetic:
+      description: Analytic stand-in for tests.
+    dataset:
+      description: CSV with columns v,i
+      path: data/my_device.csv
+
+model:
+  hidden: [64, 64]
+  activation: tanh
+  output_transforms: {i: asinh}   # asinh for currents spanning decades, linear otherwise
+  hard_zero_outputs: [i]          # optional: exact I(0) = 0
+
+constraints:                      # see neuralcompact/physics/constraints.py
+  - {type: zero_current_at_zero_bias, weight: 1.0, outputs: [i]}
+  - {type: smoothness, weight: 1.0e-4, inputs: [v]}
+
+training:
+  epochs: 400
+  lr: 3.0e-3
+  batch_size: 256
+  val_fraction: 0.2
+  seed: 0
+
+benchmark:
+  metrics: [i_log_rmse, zero_current_at_zero_bias, smoothness]
+
+export:
+  module: nc_my_device
+  ports: [a, b]
+  inputs: {v: "V(a,b)"}
+  contributions:
+    i: "I(a,b) <+"

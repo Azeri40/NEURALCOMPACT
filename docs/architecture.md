@@ -1,0 +1,65 @@
+# Architecture
+
+## Principle: the LLM never produces numbers
+
+The agent (Claude, `backend/app/agent/`) can only act through five tools:
+`list_templates`, `describe_template`, `run_experiment`, `get_run`, `list_runs`.
+Every experiment goes through `neuralcompact.pipeline.run_experiment`, which writes an
+immutable run record. Grounding is enforced three ways:
+
+1. **System prompt**: every number must be copied from a tool result and cite its run id.
+2. **Run records**: `runs/<id>/run.json` stores config, metrics, timings, errors; `model.json`
+   and `model.va` store the model itself. Anyone can re-run the same config.
+3. **Post-check**: `ungrounded_numbers()` scans the answer for numbers absent from tool
+   results; the API returns them so the UI can warn.
+
+## Experiment pipeline
+
+```
+template.yaml + overrides
+      │
+      ▼
+load_data(source)  ── synthetic | ngspice (BSIM-CMG) | dataset CSV
+      │
+split train/val
+      │
+train()  ── CompactMLP: standardise → MLP → de-standardise → inverse transform (asinh for currents)
+      │      loss = latent MSE + Σ weight × physics penalty (constraints list in template.yaml)
+      │      hard constraints where possible (hard_zero_outputs → I(0)=0 exactly)
+      ▼
+export_params() ──▶ numpy_predict()  (the exact function that is benchmarked and exported)
+      │
+template.benchmark(predict, data)  ── fit / physics / figures_of_merit (+ template extras)
+      │
+to_verilog_a()  ──▶ spice_convergence()  (OpenVAF → OSDI → ngspice testbench; skipped if absent)
+      │
+runs/<id>/run.json
+```
+
+## Why benchmarks take a `predict` function
+
+`DeviceTemplate.benchmark(predict, data)` only needs a numpy callable. That means:
+- The benchmark runs without PyTorch (the API host can re-benchmark stored models).
+- Any model family (other architectures, table models, a reference compact model) can
+  be scored with the same code, so comparisons are fair.
+
+## Standard report shape
+
+```json
+{
+  "fit": {"<metric>": float},
+  "physics": [{"check": "...", "passed": bool, "value": float, "tol": float}],
+  "figures_of_merit": {"<fom>": {"reference": f, "model": f, "abs_error": f, "rel_error": f}},
+  "fit_validation": {"<output>": {"rmse": f, "log_rmse_decades": f, "relative_rmse": f}},
+  "spice": {"status": "passed|failed|skipped", "wall_seconds": f, "newton_iterations": int}
+}
+```
+
+Templates may add keys (RRAM adds `loop` for plotting).
+
+## Deployment
+
+See `render.yaml`. The API is one Python web service; the UI is a static site. Training
+runs in-process (FastAPI background task for `POST /api/runs`; synchronous inside agent
+calls). For heavier sweeps, move `execute_run` to a worker (e.g. a Render background worker
+plus a queue) and keep the API thin. On Render's free tier `runs/` does not persist.

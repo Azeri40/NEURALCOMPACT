@@ -1,0 +1,48 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# New -> Blueprint -> pick this repo. Set ANTHROPIC_API_KEY in the dashboard (never commit it).
+#
+# Cost notes
+# - Both services fit Render's free tier. The free web service sleeps after ~15 min idle
+#   (first request then takes ~1 min) and has 512 MB RAM: enough for the API and small
+#   template trainings, not for big sweeps. Starter ($7/mo) removes the sleep.
+# - The free tier has no persistent disk: runs/ is wiped on every deploy/restart. Before the
+#   demo, either use a paid disk (mount at /var/data and set NC_RUNS_DIR=/var/data/runs) or
+#   move run storage to a database/object store.
+
+services:
+  - type: web
+    name: neuralcompact-api
+    runtime: python
+    plan: free
+    buildCommand: >-
+      pip install --upgrade pip &&
+      pip install -e ".[api,train]" --extra-index-url https://download.pytorch.org/whl/cpu
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: NC_AGENT_MODEL
+        value: claude-opus-5-5
+      - key: NC_RUNS_DIR
+        value: runs
+      - key: NC_CORS_ORIGINS
+        value: https://neuralcompact-web.onrender.com
+
+  # Frontend (Ali's UI in frontend/). Assumes an npm build that outputs frontend/dist and
+  # reads the API base URL from VITE_API_URL; adjust buildCommand/staticPublishPath to match.
+  - type: web
+    name: neuralcompact-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://neuralcompact-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

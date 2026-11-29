@@ -1,0 +1,71 @@
+name: rram
+display_name: RRAM (bipolar, state-variable)
+device_type: memristor
+version: 0.1.0
+description: >
+  Bipolar resistive RAM cell modeled with one internal state w in [0, 1]. The network learns
+  both the current I(V, w) and the state rate dw/dt(V, w); the benchmark integrates the
+  learned dw/dt along a voltage sweep and compares the predicted hysteretic I-V loop with
+  the reference (loop error, set/reset voltages, on/off ratio, hysteresis area).
+
+terminals: [te, be]
+inputs: [v, w]
+outputs: [i, dwdt]
+
+data:
+  default_source: synthetic
+  sources:
+    synthetic:
+      description: Smooth threshold-type state model with sinh conduction. Tests/demos only.
+    dataset:
+      description: >
+        CSV with columns v,w,i,dwdt (SI units). Measured RRAM data has no observable w:
+        estimate it first (e.g. from a read-current map) and document how in data/README.md.
+      path: data/rram_vw.csv
+  grid:
+    v: [-1.4, 1.4, 81]
+    w: [0.0, 1.0, 41]
+  sweep:                       # reference I-V loops used by the benchmark
+    v_max: 1.2
+    v_min: -1.2
+    rate_V_per_s: 1.0
+    points_per_volt: 200
+    cycles: 2
+    w0: 0.0
+
+model:
+  hidden: [64, 64]
+  activation: tanh
+  output_transforms: {i: asinh, dwdt: asinh}
+
+constraints:
+  - {type: zero_current_at_zero_bias, weight: 1.0, outputs: [i], zero_inputs: [v]}
+  - {type: odd_symmetry, weight: 0.1, inputs: [v], outputs: [i]}
+  - {type: smoothness, weight: 1.0e-4, inputs: [v]}
+
+training:
+  epochs: 1500
+  lr: 3.0e-3
+  batch_size: 256
+  val_fraction: 0.2
+  seed: 0
+  log_every: 50
+
+benchmark:
+  v_read: 0.2
+  metrics: [loop_log_rmse, v_set, v_reset, on_off_ratio, hysteresis_area,
+            zero_current_at_zero_bias, odd_symmetry, smoothness, spice_convergence]
+
+export:
+  module: nc_rram
+  ports: [te, be]
+  inputs: {v: "V(te,be)", w: "V(wstate)"}
+  # State variable as an internal node: d V(wstate)/dt = dwdt  (unit "capacitor" + source)
+  internal_nodes: [wstate]
+  extra_lines:
+    - "I(wstate) <+ ddt(V(wstate));"
+  contributions:
+    i: "I(te,be) <+"
+    dwdt: "I(wstate) <+ -1.0 *"
+  # TODO: bound w to [0, 1] in the exported model (window function or limiting), as
+  # simulate_loop() does by clipping. Without it SPICE can drive w out of range.

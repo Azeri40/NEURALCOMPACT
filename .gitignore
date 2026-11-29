@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Experiment outputs (each run is logged here; keep out of git)
+runs/*
+!runs/.gitkeep
+
+# Large raw data: commit a fetch script or a small sample, not the dump
+device_templates/*/data/raw/
+
+# SPICE / Verilog-A build products
+*.osdi
+*.raw
+*.log
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.next/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

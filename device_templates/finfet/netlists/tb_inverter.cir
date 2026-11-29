@@ -1,0 +1,22 @@
+* Convergence/runtime testbench for an exported nc_finfet Verilog-A model.
+* {OSDI} is replaced with the compiled model path by neuralcompact.spice.convergence.
+
+.control
+pre_osdi {OSDI}
+.endc
+
+.model nfet nc_finfet
+
+vdd vdd 0 0.8
+vin in 0 pulse(0 0.8 1n 20p 20p 1n 2n)
+rload vdd out 20k
+cload out 0 1f
+N1 out in 0 nfet
+
+.control
+op
+dc vin 0 0.8 0.001
+tran 1p 10n
+rusage totiter
+.endc
+.end

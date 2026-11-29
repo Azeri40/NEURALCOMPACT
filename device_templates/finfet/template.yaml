@@ -1,0 +1,64 @@
+name: finfet
+display_name: FinFET (BSIM-CMG reference)
+device_type: transistor
+version: 0.1.0
+description: >
+  n-channel FinFET. The network maps (Vgs, Vds) to drain current and terminal charges.
+  Reference data comes from BSIM-CMG sweeps in ngspice, a measured/published CSV dataset,
+  or a built-in synthetic analytic device used for tests and demos.
+
+terminals: [d, g, s]
+inputs: [vgs, vds]
+outputs: [ids, qg, qd, qs]
+
+data:
+  default_source: synthetic
+  sources:
+    synthetic:
+      description: Smooth EKV-style analytic FinFET with DIBL and charge partitioning. Tests/demos only.
+    ngspice:
+      description: BSIM-CMG DC sweep via ngspice + OSDI (compile the CMC Verilog-A with OpenVAF).
+      netlist: netlists/bsimcmg_sweep.cir
+    dataset:
+      description: CSV with columns vgs,vds,ids,qg,qd,qs (SI units).
+      path: data/finfet.csv
+  sweep:
+    vgs: [-0.2, 0.9, 111]     # start, stop, points
+    vds: [0.0, 0.8, 17]
+
+model:
+  hidden: [64, 64, 64]
+  activation: tanh
+  output_transforms: {ids: asinh, qg: linear, qd: linear, qs: linear}
+  hard_zero_outputs: [ids]    # I(Vgs=0, Vds=0) = 0 exactly, by construction
+
+constraints:
+  - {type: zero_current_at_zero_bias, weight: 1.0, outputs: [ids]}
+  - {type: smoothness, weight: 1.0e-4, inputs: [vgs, vds]}
+  - {type: charge_conservation, weight: 1.0, outputs: [qg, qd, qs]}
+
+training:
+  epochs: 400
+  lr: 3.0e-3
+  batch_size: 256
+  val_fraction: 0.2
+  seed: 0
+  log_every: 50
+
+benchmark:
+  vdd: 0.8
+  vd_lin: 0.05
+  vd_sat: 0.8
+  i_crit: 1.0e-7            # A, constant-current Vth criterion
+  metrics: [ids_log_rmse, charge_rel_rmse, vth_lin, vth_sat, ss, dibl, ion, ioff, ion_ioff,
+            zero_current_at_zero_bias, smoothness, charge_conservation, spice_convergence]
+
+export:
+  module: nc_finfet
+  ports: [d, g, s]
+  inputs: {vgs: "V(g,s)", vds: "V(d,s)"}
+  contributions:
+    ids: "I(d,s) <+"
+    qg: "I(g,s) <+ ddt"
+    qd: "I(d,s) <+ ddt"
+  testbench: netlists/tb_inverter.cir
