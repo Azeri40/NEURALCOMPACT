@@ -1,94 +1,43 @@
 # NeuralCompact
 
-**Agentic neural compact modeling with physics-constrained device templates.**
-Team 17: Tural Usubov, Əli Hüseynli, Polad İbrahimli, Samur Eyyubov, Ruslan Sadıqov.
+**Team 17 · CompactAI · Applied research**
 
-An LLM agent turns natural-language device questions into reproducible neural
-compact-modeling experiments. At the core is an open library of **device templates**
-(FinFET, RRAM, and others). Each template bundles:
+Can a neural model reproduce a transistor’s current and charge curves while respecting device physics? NeuralCompact pairs device templates with training, evaluation and Verilog-A export. The agent is designed to answer questions using recorded experiments.
 
-- a **data source**: ngspice/BSIM-CMG sweeps, published datasets, or a synthetic stand-in
-- a **neural model** with **physics constraints** built in: zero current at zero bias,
-  smooth derivatives, charge conservation
-- a **training configuration**
-- a **Verilog-A exporter**
-- a **standard benchmark**: I-V/C-V fit error, physics checks, figures of merit
-  (Vth, SS, DIBL, Ion/Ioff; set/reset voltage and on/off ratio for RRAM), and SPICE
-  convergence and runtime
+**Current scope** — FinFET and RRAM templates default to synthetic data. These runs exercise the software. Reference-device accuracy, C–V agreement, simulator convergence and live agent behavior still need verification. The frontend currently contains an API contract.
 
-The agent only calls tools and reports logged results. Every answer links to the run
-that produced it, and the API flags any number in an answer that no tool returned.
-The LLM never generates the numbers itself.
+[One-page plan (AZ)](output/pdf/CompactAI-Team17.pdf) · [Milestones](docs/plan.md) · [Team roles](CONTRIBUTING.md) · [Architecture](docs/architecture.md)
 
-```
-"What SS and DIBL does the FinFET model reach with a 3×64 network?"
-        │
-        ▼
-   Claude agent ──tools──▶ list_templates / describe_template / run_experiment / get_run
-        │                              │
-        │                              ▼
-        │                 template → data → train (physics penalties) → benchmark → Verilog-A
-        │                              │
-        ▼                              ▼
-   answer citing run 20261129-071105-eb69d2      runs/<id>/run.json, model.json, model.va
-```
+## Run locally
 
-## Repository layout
-
-```
-neuralcompact/            core library (pip package)
-  templates/              DeviceTemplate interface + registry
-  physics/                constraints.py (torch penalties), checks.py (numpy report checks)
-  training/               CompactMLP + training loop (PyTorch, optional extra)
-  benchmark/metrics.py    fit errors and figures of merit (Vth, SS, DIBL, Ion/Ioff, V_set, ...)
-  export/verilog_a.py     trained network → Verilog-A module
-  spice/convergence.py    OpenVAF + ngspice convergence/runtime check
-  data/sources.py         CSV loader, ngspice batch runner
-  inference.py            torch-free forward pass over exported params
-  pipeline.py             template → data → train → benchmark → export → logged run
-  runs.py                 run store (runs/<id>/)
-device_templates/
-  finfet/                 template.yaml, template.py (data + benchmark), netlists/, data/
-  rram/                   template.yaml, template.py (I-V loop prediction benchmark), data/
-  _template/              copy this to add a device
-backend/app/              FastAPI app + Claude agent (tools, orchestrator)
-frontend/                 web UI (Ali): see frontend/README.md for the API contract
-docs/                     architecture, adding a template, deployment
-tests/                    pytest suite (training test skips without torch)
-render.yaml               Render blueprint (API + static frontend)
-```
-
-## Quick start
+From the repository root with Python 3.11 or newer, run the core tests.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[api,train,dev]" --extra-index-url https://download.pytorch.org/whl/cpu
-pytest -q
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
+python -m pytest -q -rs
 ```
 
-Train and benchmark one template from the command line:
+For the training and API tests, install the optional dependencies. Then run a short synthetic experiment.
 
 ```bash
-python -m neuralcompact.pipeline finfet --epochs 300
+python -m pip install -e '.[api,train,dev]' --extra-index-url https://download.pytorch.org/whl/cpu
+python -m pytest -q
+python -m neuralcompact.pipeline finfet --source synthetic --epochs 3
 ```
 
-Run the API (agent needs `ANTHROPIC_API_KEY`; copy `.env.example` to `.env`):
+Check the status and metrics in `runs/<id>/run.json`. Successful FinFET runs also write `model.json` and `model.va`. Keep generated files local.
 
-```bash
-uvicorn backend.app.main:app --reload
-```
+Start the API with `uvicorn backend.app.main:app --reload` and open [the API docs](http://localhost:8000/docs). Set `ANTHROPIC_API_KEY` in the environment for agent chat. See [.env.example](.env.example) for configuration.
 
-Then open http://localhost:8000/docs.
+## Find the code
 
-## Status
-
-| Part | State |
-|---|---|
-| FinFET template (synthetic data, benchmark, Verilog-A export) | working |
-| RRAM template (synthetic data, I-V loop benchmark, export with state node) | working; on/off ratio needs tuning |
-| ngspice/BSIM-CMG data source | written, **untested**: needs ngspice + OpenVAF + a BSIM-CMG model card |
-| SPICE convergence check | written, skips cleanly when ngspice/OpenVAF are missing |
-| Agent (Claude, tool calling, run citations, ungrounded-number check) | written, not yet run against the live API |
-| Frontend | pending (Ali) |
-
-See `docs/` for architecture, how to add a device template, and deployment.
+| Area | Location |
+| --- | --- |
+| Device specifications, data and netlists | [Device templates](device_templates/) · [Add a template](docs/adding-a-template.md) |
+| Experiment execution | [Pipeline](neuralcompact/pipeline.py) · [Training](neuralcompact/training/) · [Run records](neuralcompact/runs.py) |
+| Device validation | [Physics](neuralcompact/physics/) · [Benchmarks](neuralcompact/benchmark/) |
+| Circuit integration | [Verilog-A](neuralcompact/export/) · [SPICE](neuralcompact/spice/) |
+| User interaction | [API](backend/app/main.py) · [Agent tools](backend/app/agent/) · [Frontend contract](frontend/README.md) |
+| Verification | [Tests](tests/) · [GitHub Actions](.github/workflows/ci.yml) |
