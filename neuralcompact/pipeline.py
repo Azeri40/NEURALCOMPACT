@@ -15,6 +15,8 @@ from typing import Any
 
 from neuralcompact import runs
 from neuralcompact.benchmark import metrics
+from neuralcompact.export.parity import check_parity
+from neuralcompact.export.parity import check_parity
 from neuralcompact.export.verilog_a import to_verilog_a
 from neuralcompact.inference import numpy_predict
 from neuralcompact.spice.convergence import spice_convergence
