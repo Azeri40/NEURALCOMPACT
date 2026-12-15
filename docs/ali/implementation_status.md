@@ -16,7 +16,7 @@ Repozitoriya: `Azeri40/NEURALCOMPACT`, branch `feature/ali-backend-ui` (base `ma
 | 0–10 | UI auditi, backend, frontend, backup, scripts, testlər, sənədlər (əvvəlki lokal repo) | DONE |
 | 11 | Komanda repozitoriyasına inteqrasiya (ADR-006): `main.py` + `legacy_api.py`, `run.json` oxuyucusu, team agent default, `pyproject` extras | DONE |
 | 12 | Komanda pipeline-ı + real agent loop (yalnız LLM client əvəzlənib) ilə inteqrasiya testləri (`tests/integration/test_team_pipeline.py`, 10 test) | DONE |
-| 13 | Feature branch commit + push + PR | GitHub auth gözlənilir (bax aşağı) |
+| 13 | Feature branch commit + push + PR | DONE — PR #1 (https://github.com/Azeri40/NEURALCOMPACT/pull/1), komandanın CI-ı keçir; merge komanda review-undan sonra |
 
 ## Xarici asılılıqlar (pending / blocked)
 - Ruslan: canlı LLM ilə agent (`ANTHROPIC_API_KEY`), file-bridge worker, `slurm.gateway`, `jobs.db`, `ExperimentConfig` — hələ repoda yoxdur; adapterlər test double ilə yoxlanılıb.
