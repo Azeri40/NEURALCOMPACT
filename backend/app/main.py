@@ -30,15 +30,17 @@ from .settings import Settings, get_settings
 
 log = logging.getLogger("compactai.api")
 
+# Explicit descriptions keep the generated OpenAPI identical across Python versions
+# (http.HTTPStatus phrases changed in 3.13, e.g. 413/422).
 ERROR_RESPONSES = {
-    400: {"model": ErrorResponse},
-    401: {"model": ErrorResponse},
-    403: {"model": ErrorResponse},
-    404: {"model": ErrorResponse},
-    409: {"model": ErrorResponse},
-    413: {"model": ErrorResponse},
-    422: {"model": ErrorResponse},
-    503: {"model": ErrorResponse},
+    400: {"model": ErrorResponse, "description": "Bad request"},
+    401: {"model": ErrorResponse, "description": "Authentication required"},
+    403: {"model": ErrorResponse, "description": "Forbidden"},
+    404: {"model": ErrorResponse, "description": "Not found"},
+    409: {"model": ErrorResponse, "description": "Conflict"},
+    413: {"model": ErrorResponse, "description": "Request too large"},
+    422: {"model": ErrorResponse, "description": "Invalid input"},
+    503: {"model": ErrorResponse, "description": "Dependency unavailable"},
 }
 
 
