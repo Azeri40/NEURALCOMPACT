@@ -67,6 +67,11 @@ class CompactMLP(nn.Module):
             cols.append(u * self.y_scale[j])
         return torch.stack(cols, dim=1)
 
+    def latent_targets(self, X: torch.Tensor, Y: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Standardised targets and a 0/1 loss mask (all ones here; see ``PCNNHard``)."""
+        Z = self.to_latent(Y)
+        return Z, torch.ones_like(Z)
+
     def fit_normalisation(self, X: np.ndarray, Y: np.ndarray) -> None:
         X_t = torch.as_tensor(X, dtype=self.x_mean.dtype)
         Y_t = torch.as_tensor(Y, dtype=self.x_mean.dtype)

@@ -21,11 +21,14 @@ template.yaml + overrides
       ▼
 load_data(source)  ── synthetic | ngspice (BSIM-CMG) | dataset CSV
       │
-split train/val
+split train/val/test  ── curve holdout for FinFET (training/splits.py); random for RRAM
       │
-train()  ── CompactMLP: standardise → MLP → de-standardise → inverse transform (asinh for currents)
-      │      loss = latent MSE + Σ weight × physics penalty (constraints list in template.yaml)
-      │      hard constraints where possible (hard_zero_outputs → I(0)=0 exactly)
+train()  ── model.type = mlp (default): CompactMLP: standardise → MLP → de-standardise →
+      │                       inverse transform (asinh for currents); hard_zero_outputs → I(0,0)=0
+      │      model.type = pcnn_hard: Ids = Vds·exp(h_sym(Vgs, Vgd)) (training/pcnn.py):
+      │                       Ids(Vgs, 0) = 0, source/drain symmetry and sign hold exactly;
+      │                       other outputs (charges) from an auxiliary CompactMLP
+      │      loss = masked latent MSE + Σ weight × physics penalty (constraints in template.yaml)
       ▼
 export_params() ──▶ numpy_predict()  (the exact function that is benchmarked and exported)
       │

@@ -114,6 +114,8 @@ class Template(DeviceTemplate):
         physics = [
             checks.zero_current_at_zero_bias(predict, 2, [o("ids")],
                                              tol=1e-6 * float(np.abs(data.col("ids")).max())),
+            checks.zero_current_at_zero_vds(predict, vg_dense, 0, 1, 2, o("ids"),
+                                            tol=1e-6 * float(np.abs(data.col("ids")).max())),
             {**checks.smoothness(predict, np.stack([vg_dense, np.full_like(vg_dense, b["vd_sat"])], 1),
                                  0, o("ids")), "along": "vgs"},
             {**checks.smoothness(predict, np.stack([np.full_like(vd_dense, b["vdd"]), vd_dense], 1),
