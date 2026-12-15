@@ -36,3 +36,25 @@ frontend/.next/
 .vscode/
 .idea/
 .DS_Store
+
+# --- Ali: Streamlit/FastAPI dashboard, backup (docs/ali) ---
+secrets/
+*.conf
+*.pem
+*.key
+*secret*.txt
+*secrets*.json
+.coverage
+htmlcov/
+.compactai_dev/
+.ipynb_checkpoints/
+mlruns/
+hf_cache/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+# Off-server backups and their logs stay on the backup machine
+/backup/
+/backups/
+backup_log.csv

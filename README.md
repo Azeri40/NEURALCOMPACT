@@ -41,3 +41,21 @@ Start the API with `uvicorn backend.app.main:app --reload` and open [the API doc
 | Circuit integration | [Verilog-A](neuralcompact/export/) · [SPICE](neuralcompact/spice/) |
 | User interaction | [API](backend/app/main.py) · [Agent tools](backend/app/agent/) · [Frontend contract](frontend/README.md) |
 | Verification | [Tests](tests/) · [GitHub Actions](.github/workflows/ci.yml) |
+
+## Results dashboard and API (Əli Hüseynli)
+
+A Streamlit results dashboard (`frontend/`, Python only) and a FastAPI backend with read-only
+Results Storage, provenance on every value, agent/Job-Gateway adapters, replay and off-server backup.
+It reads the run records written by `neuralcompact/pipeline.py` (`runs/<id>/run.json`, `model.va`)
+and calls the team agent (`backend/app/agent/orchestrator.run_agent`). The `/api/*` endpoints above
+are unchanged.
+
+```bash
+python -m pip install -e '.[api,ui,dev]'          # tested versions: requirements-ali.txt
+python scripts/run_local.py                       # API http://127.0.0.1:8000/docs, UI http://127.0.0.1:8501
+python scripts/run_local.py --dev                 # labelled DEVELOPMENT / TEST FIXTURE data only
+```
+
+Documentation (Azerbaijani, technical terms in English): [frontend/README.md](frontend/README.md),
+[docs/ali/](docs/ali/) (status, integration contracts, deployment, verification, defense guide),
+[docs/api/openapi.yaml](docs/api/openapi.yaml), [docs/decisions/](docs/decisions/).
