@@ -92,6 +92,8 @@ class Template(DeviceTemplate):
           flavor     which .model to take from a .pm card, e.g. nmos_rvt
           temp_c, L_nm, nfin, hfin_nm, eot_nm   bias-independent device conditions
           card_params  other card parameters to replace, e.g. {igcmod: 0}
+          timeout_s  ngspice wall-time limit
+          spice_options  extra `.options` text, e.g. solver tolerances
         Charges come from the OSDI operating-point variables qg/qd/qs.
         """
         cfg = {**self.spec["data"]["sources"]["ngspice"].get("defaults", {}), **options}
@@ -111,12 +113,12 @@ class Template(DeviceTemplate):
         netlist = netlist.format_map({
             "OSDI": osdi, "MODELCARD": card_text, "OUTFILE": "{OUTFILE}",
             "TEMP": cfg.get("temp_c", 25.0), "L": cfg.get("L_nm", 21.0) * 1e-9,
-            "NFIN": cfg.get("nfin", 3),
+            "NFIN": cfg.get("nfin", 3), "SPICEOPTS": cfg.get("spice_options", ""),
             "VG0": vg[0], "VG1": vg[-1], "DVG": vg[1] - vg[0],
             "VD0": vd[0], "VD1": vd[-1], "DVD": vd[1] - vd[0],
         })
         vecs = ["-i(vd)", "@n1[qg]", "@n1[qd]", "@n1[qs]"]
-        cols = run_ngspice(netlist, vecs)
+        cols = run_ngspice(netlist, vecs, timeout=cfg.get("timeout_s", 300.0))
         n_vg = len(vg)
         n_seg = len(cols) // n_vg
         vds_col = np.repeat(vd[:n_seg], n_vg)

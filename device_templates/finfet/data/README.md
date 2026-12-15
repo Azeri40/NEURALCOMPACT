@@ -16,7 +16,7 @@ writes the training data. It follows the recipe of Novkin & Amrouch 2025 (Adv. I
 |---|---|
 | Model card | ASAP7 PDK r1p7, `models/hspice/7nm_TT_160803.pm`, `.model nmos_rvt` (Clark et al. 2016). BSD-3-Clause. |
 | Device model | BSIM-CMG 111 Verilog-A (`dwarning/VA-Models`, `code/bsimcmg/vacode111`), compiled with OpenVAF to `bsimcmg.osdi`. UC Berkeley BSIM licence (its `LICENSE.txt`). |
-| Simulator | ngspice 47 (OSDI). On Windows use the console build: `NGSPICE_BIN=ngspice_con`. |
+| Simulator | ngspice 47 (OSDI), `abstol=1e-15` (the 1 pA default distorts the pA-level subthreshold currents). On Windows use the console build: `NGSPICE_BIN=ngspice_con`. |
 | Bias grid | Vgs 0-0.8 V and Vds 0-0.8 V, both 10 mV (81 x 81 = 6,561 points per device and temperature) |
 | Temperature | 0, 25, 50, 75, 100 degC |
 | Geometry | NFIN = 3. Train: L {18, 21, 26, 30, 34} nm x HFIN {30, 40, 50} nm x EOT {0.9, 1.0, 1.1} nm, plus the ASAP7 nominal (L 21, HFIN 32, EOT 1.0). Test (unseen): 4 interior geometries, see `meta.json`. |

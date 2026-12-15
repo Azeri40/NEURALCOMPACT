@@ -22,7 +22,9 @@ data:
       # osdi / modelcard paths come from options or env BSIMCMG_OSDI / BSIMCMG_MODELCARD.
       # A .pm modelcard is the ASAP7 HSPICE card (asap7_pdk_r1p7 models/hspice/7nm_TT_160803.pm).
       # igcmod=0 turns off gate tunnelling so Ids is the channel current (exactly 0 at Vds=0).
-      defaults: {flavor: nmos_rvt, temp_c: 25.0, L_nm: 21.0, nfin: 3, card_params: {igcmod: 0}}
+      # Tight solver tolerances: the ngspice defaults distort pA-level subthreshold currents.
+      defaults: {flavor: nmos_rvt, temp_c: 25.0, L_nm: 21.0, nfin: 3, card_params: {igcmod: 0},
+                 spice_options: "abstol=1e-15 gmin=1e-15"}
     dataset:
       description: CSV with columns vgs,vds,ids,qg,qd,qs (SI units); extra columns allowed.
       path: data/finfet.csv       # build with data/make_bsimcmg_dataset.py
