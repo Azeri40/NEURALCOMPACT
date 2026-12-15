@@ -175,3 +175,22 @@ def test_pipeline_timeout_then_resume(tmp_path, monkeypatch):
     assert (tmp_path / rec["id"] / "checkpoints" / "best.pt").is_file()
     assert math.isfinite(rec["metrics"]["fit_test"]["ids"]["log_rmse_decades"])
     assert runs.get_run(rec["id"])["status"] == "completed"
+
+
+# ---- physics penalty overrides ------------------------------------------------------------------
+def test_physics_weights_override_and_disable(tpl):
+    types = {c["type"]: c["weight"] for _, c in trainer.active_penalties(tpl)}
+    assert types["smoothness"] == pytest.approx(1e-4)
+    over = {c["type"]: c["weight"]
+            for _, c in trainer.active_penalties(tpl, {"smoothness": 0, "charge_conservation": 2})}
+    assert "smoothness" not in over and over["charge_conservation"] == 2.0
+    with pytest.raises(ValueError, match="unknown constraint"):
+        trainer.active_penalties(tpl, {"no_such_law": 1.0})
+
+
+def test_penalty_subset_keeps_resume_exact(tpl, splits, tmp_path):
+    cfg = _cfg(epochs=12, penalty_points=64, eval_every=3)
+    straight, info_s = train(tpl, *splits, SMALL, cfg, checkpoint_dir=tmp_path / "a")
+    train(tpl, *splits, SMALL, {**cfg, "stop_at_epoch": 5}, checkpoint_dir=tmp_path / "b")
+    resumed, info_r = train(tpl, *splits, SMALL, cfg, checkpoint_dir=tmp_path / "b", resume=True)
+    assert info_r["history"] == info_s["history"] and _same_state(straight, resumed)

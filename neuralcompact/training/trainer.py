@@ -84,6 +84,27 @@ def masked_mse(pred: torch.Tensor, target: torch.Tensor, mask: torch.Tensor) -> 
     return per_output.mean()
 
 
+def active_penalties(template: DeviceTemplate, overrides: dict[str, float] | None = None
+                     ) -> list[tuple[Any, dict[str, Any]]]:
+    """Physics penalties from ``template.yaml`` with per-run weight overrides.
+
+    ``overrides`` (training key ``physics_weights``) maps a constraint type to a new weight;
+    0 switches that penalty off for this run, e.g. ``{"smoothness": 0}``.
+    """
+    overrides = dict(overrides or {})
+    known = {c["type"] for c in template.constraints}
+    unknown = set(overrides) - known
+    if unknown:
+        raise ValueError(f"physics_weights: unknown constraint(s) {sorted(unknown)}; "
+                         f"this template has {sorted(known)}")
+    out = []
+    for c in template.constraints:
+        weight = float(overrides.get(c["type"], c.get("weight", 0)))
+        if weight > 0:
+            out.append((PENALTIES[c["type"]], {**c, "weight": weight}))
+    return out
+
+
 def lr_at(epoch: int, train_cfg: dict[str, Any]) -> float:
     """Learning rate for a (0-based) epoch: linear warm-up, then cosine to ``lr_min``.
 
@@ -162,9 +183,15 @@ def train(template: DeviceTemplate, train_data: DeviceData, val_data: DeviceData
     restore_best                  true       return the best-validation weights
     checkpoint_every              200        epochs between ``last.pt`` saves
     on_region                     none       {weight, output, threshold_rel}: alpha*L_lin
+    physics_weights               {}         override template penalty weights (0 = off)
+    penalty_points                none       penalties on a random subset of this size
     max_minutes / stop_at_epoch   none       stop safely (saves ``last.pt``) and return
     seed                          0
     ============================  =========  ==============================================
+
+    Note: early stopping with a long cosine schedule can stop while the learning rate is
+    still high, before the low-rate phase where most fine fitting happens. Prefer a cosine
+    length that matches the budget, and use ``patience`` mainly as a safety stop.
     """
     seed = int(train_cfg.get("seed", 0))
     torch.manual_seed(seed)
@@ -199,7 +226,9 @@ def train(template: DeviceTemplate, train_data: DeviceData, val_data: DeviceData
         "input_index": lambda names: [template.inputs.index(n) for n in (names or template.inputs)],
         "output_index": lambda names: [template.outputs.index(n) for n in (names or template.outputs)],
     }
-    penalties = [(PENALTIES[c["type"]], c) for c in template.constraints if c.get("weight", 0) > 0]
+    penalties = active_penalties(template, train_cfg.get("physics_weights"))
+    penalty_points = train_cfg.get("penalty_points")
+    penalty_points = int(penalty_points) if penalty_points else None
 
     # On-region term: L_lin = mean over {|I| > thr * I_max} of ((I_pred - I) / I_max)^2
     on_cfg = train_cfg.get("on_region") or {}
@@ -264,8 +293,12 @@ def train(template: DeviceTemplate, train_data: DeviceData, val_data: DeviceData
                     sel = idx[on_mask[idx]]
                     err = (model(X[sel])[:, j_on] - Y[sel, j_on]) / i_max
                     loss = loss + on_weight * torch.mean(err ** 2)
-                for fn, cfg in penalties:
-                    loss = loss + float(cfg["weight"]) * fn(model.scaled, xb, cfg, ctx)
+                if penalties:
+                    xp = xb
+                    if penalty_points is not None and len(xb) > penalty_points:
+                        xp = xb[torch.randperm(len(xb))[:penalty_points]]  # collocation subset
+                    for fn, cfg in penalties:
+                        loss = loss + float(cfg["weight"]) * fn(model.scaled, xp, cfg, ctx)
                 opt.zero_grad()
                 loss.backward()
                 opt.step()

@@ -129,12 +129,31 @@ def main() -> None:
     ap.add_argument("--source", default=None)
     ap.add_argument("--epochs", type=int, default=None)
     ap.add_argument("--hidden", type=int, nargs="+", default=None)
+    ap.add_argument("--model", dest="model_type", default=None,
+                    help="model type: mlp (template default) or pcnn_hard")
+    ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--physics-weight", action="append", default=[], metavar="TYPE=W",
+                    help="override a template penalty weight, e.g. smoothness=0 (repeatable)")
     args = ap.parse_args()
-    rec = run_experiment(
-        args.template, data_source=args.source,
-        model_overrides={"hidden": args.hidden} if args.hidden else None,
-        train_overrides={"epochs": args.epochs} if args.epochs else None,
-    )
+
+    model_over: dict[str, Any] = {}
+    if args.hidden:
+        model_over["hidden"] = args.hidden
+    if args.model_type:
+        model_over["type"] = args.model_type
+    train_over: dict[str, Any] = {}
+    if args.epochs:
+        train_over["epochs"] = args.epochs
+    if args.seed is not None:
+        train_over["seed"] = args.seed
+    if args.physics_weight:
+        try:
+            train_over["physics_weights"] = {k: float(v) for k, v in
+                                             (item.split("=", 1) for item in args.physics_weight)}
+        except ValueError:
+            ap.error("--physics-weight expects TYPE=NUMBER, e.g. smoothness=0")
+    rec = run_experiment(args.template, data_source=args.source,
+                         model_overrides=model_over or None, train_overrides=train_over or None)
     print(json.dumps({k: rec[k] for k in ("id", "status", "error") if k in rec}, indent=2))
     if rec.get("metrics"):
         print(json.dumps(rec["metrics"], indent=2))
