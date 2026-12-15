@@ -103,7 +103,8 @@ class Template(DeviceTemplate):
         b = self.spec["benchmark"]
         Y = predict(data.X)
         o = self.outputs.index
-        fit = {"ids_log_rmse_decades": metrics.log_rmse(Y[:, o("ids")], data.col("ids")),
+        on = data.col("vds") != 0  # plan 18.1: log error over Vds > 0 (reference is 0 at Vds = 0)
+        fit = {"ids_log_rmse_decades": metrics.log_rmse(Y[on, o("ids")], data.col("ids")[on]),
                "ids_relative_rmse": metrics.relative_rmse(Y[:, o("ids")], data.col("ids"))}
         for q in ("qg", "qd", "qs"):
             fit[f"{q}_relative_rmse"] = metrics.relative_rmse(Y[:, o(q)], data.col(q))

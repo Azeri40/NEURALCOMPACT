@@ -41,3 +41,26 @@ def test_switching_voltages_on_ideal_loop():
     sv = metrics.switching_voltages(v, g * v)
     assert abs(sv["v_set"] - 0.695) < 0.02
     assert abs(sv["v_reset"] - (-0.595)) < 0.02
+
+
+def test_current_log_rmse_ignores_zero_vds_rows():
+    """Plan 18.1: log-RMSE over Vds > 0. A tiny leak at Vds = 0 (reference exactly 0) must
+    not dominate the accuracy number; it is reported by the zero-current physics check."""
+    import sys
+
+    from neuralcompact.pipeline import _fit_metrics
+    from neuralcompact.templates import get_template
+
+    tpl = get_template("finfet")
+    ref = sys.modules["nc_device_templates.finfet"].synthetic_finfet
+    data = tpl.load_data("synthetic")
+
+    def leaky(X):  # perfect everywhere except a 1e-13 A leak at Vds = 0
+        o = ref(X[:, 0], X[:, 1])
+        y = np.stack([o[k] for k in tpl.outputs], 1)
+        y[X[:, 1] == 0, 0] = 1e-13
+        return y
+
+    assert _fit_metrics(leaky, data, tpl.outputs)["ids"]["log_rmse_decades"] > 0.3
+    assert _fit_metrics(leaky, data, tpl.outputs, "vds")["ids"]["log_rmse_decades"] < 1e-9
+    assert tpl.benchmark(leaky, data)["fit"]["ids_log_rmse_decades"] < 1e-9

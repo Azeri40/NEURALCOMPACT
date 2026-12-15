@@ -52,6 +52,7 @@ benchmark:
   vd_lin: 0.05
   vd_sat: 0.8
   i_crit: 1.0e-7            # A, constant-current Vth criterion
+  log_rmse_exclude_zero: vds  # plan 18.1: log-RMSE over Vds > 0 (Ids = 0 exactly at Vds = 0)
   metrics: [ids_log_rmse, charge_rel_rmse, vth_lin, vth_sat, ss, dibl, ion, ioff, ion_ioff,
             zero_current_at_zero_bias, smoothness, charge_conservation, spice_convergence]
 

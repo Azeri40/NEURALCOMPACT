@@ -13,6 +13,8 @@ import time
 import traceback
 from typing import Any
 
+import numpy as np
+
 from neuralcompact import runs
 from neuralcompact.benchmark import metrics
 from neuralcompact.export.verilog_a import to_verilog_a
@@ -22,11 +24,19 @@ from neuralcompact.templates import get_template
 from neuralcompact.training.splits import split_for_training
 
 
-def _fit_metrics(predict, data, outputs: list[str]) -> dict[str, dict[str, float]]:
-    """Per-output error metrics of ``predict`` on one split."""
+def _fit_metrics(predict, data, outputs: list[str],
+                 log_exclude_zero: str | None = None) -> dict[str, dict[str, float]]:
+    """Per-output error metrics of ``predict`` on one split.
+
+    ``log_exclude_zero`` names an input (FinFET: ``vds``) whose zero rows are left out of
+    ``log_rmse_decades`` (team plan 18.1: log-RMSE over Vds > 0). At Vds = 0 the reference
+    current is exactly 0, so the log error there only measures the floor value; current at
+    zero bias is reported separately by the physics checks.
+    """
     y = predict(data.X)
+    keep = (data.col(log_exclude_zero) != 0) if log_exclude_zero else np.ones(len(y), bool)
     return {name: {"rmse": metrics.rmse(y[:, j], data.Y[:, j]),
-                   "log_rmse_decades": metrics.log_rmse(y[:, j], data.Y[:, j]),
+                   "log_rmse_decades": metrics.log_rmse(y[keep, j], data.Y[keep, j]),
                    "relative_rmse": metrics.relative_rmse(y[:, j], data.Y[:, j])}
             for j, name in enumerate(outputs)}
 
@@ -44,8 +54,13 @@ def prepare_run(template_name: str, data_source: str | None = None,
     return runs.new_run(template_name, config)
 
 
-def execute_run(record: dict[str, Any]) -> dict[str, Any]:
-    """Train, benchmark and export for a prepared run; always ends in a saved record."""
+def execute_run(record: dict[str, Any], resume: bool = False) -> dict[str, Any]:
+    """Train, benchmark and export for a prepared run; always ends in a saved record.
+
+    Checkpoints go to ``runs/<id>/checkpoints/{last,best}.pt``. If training stops early on
+    its time budget or a Slurm signal, the run is saved with status ``timeout``; call
+    ``execute_run(get_run(id), resume=True)`` to continue it from ``last.pt``.
+    """
     tpl = get_template(record["template"])
     config = record["config"]
     model_cfg, train_cfg = config["model"], config["training"]
@@ -56,14 +71,24 @@ def execute_run(record: dict[str, Any]) -> dict[str, Any]:
         t0 = time.perf_counter()
         data = tpl.load_data(config["data_source"], **config["data_options"])
         train_data, val_data, test_data, split_info = split_for_training(data, train_cfg)
-        model, train_info = train(tpl, train_data, val_data, model_cfg, train_cfg)
+        model, train_info = train(tpl, train_data, val_data, model_cfg, train_cfg,
+                                  checkpoint_dir=runs.runs_dir() / record["id"] / "checkpoints",
+                                  resume=resume)
+        if train_info["interrupted"]:
+            record.update(status="timeout", training=train_info,
+                          error=f"training stopped at epoch {train_info['epochs_run']} of "
+                                f"{train_cfg.get('epochs')} (time budget or signal); "
+                                "resume from checkpoints/last.pt")
+            runs.save_run(record)
+            return runs.get_run(record["id"])
         params = model.export_params()
         predict = numpy_predict(params)  # benchmark the exact function that gets exported
 
         report = tpl.benchmark(predict, data)
-        report["fit_validation"] = _fit_metrics(predict, val_data, tpl.outputs)
+        log_excl = tpl.spec.get("benchmark", {}).get("log_rmse_exclude_zero")
+        report["fit_validation"] = _fit_metrics(predict, val_data, tpl.outputs, log_excl)
         if test_data is not None:  # held-out curves: never used for training or model choice
-            report["fit_test"] = _fit_metrics(predict, test_data, tpl.outputs)
+            report["fit_test"] = _fit_metrics(predict, test_data, tpl.outputs, log_excl)
 
         export_cfg = tpl.spec.get("export")
         artifacts = {"model": runs.write_artifact(record["id"], "model.json", json.dumps(params))}
@@ -74,6 +99,7 @@ def execute_run(record: dict[str, Any]) -> dict[str, Any]:
             if tb:
                 report["spice"] = spice_convergence(va, (tpl.root / tb).read_text())
 
+        record.pop("error", None)  # a resumed run no longer carries the timeout message
         record.update(status="completed", metrics=report, artifacts=artifacts,
                       training={k: v for k, v in train_info.items()},
                       data={"source": data.source, "n_points": len(data.X),
