@@ -16,10 +16,10 @@ from typing import Any
 from neuralcompact import runs
 from neuralcompact.benchmark import metrics
 from neuralcompact.export.parity import check_parity
-from neuralcompact.export.parity import check_parity
 from neuralcompact.export.verilog_a import to_verilog_a
 from neuralcompact.inference import numpy_predict
 from neuralcompact.spice.convergence import spice_convergence
+from neuralcompact.spice.dc_parity import spice_dc_parity
 from neuralcompact.templates import get_template
 
 
@@ -67,6 +67,10 @@ def execute_run(record: dict[str, Any]) -> dict[str, Any]:
         if export_cfg:
             va = to_verilog_a(params, tpl.inputs, tpl.outputs, export_cfg)
             artifacts["verilog_a"] = runs.write_artifact(record["id"], "model.va", va)
+            report["verilog_a_parity"] = check_parity(params, tpl.inputs, tpl.outputs,
+                                                      export_cfg, data.X, va_text=va)
+            report["spice_dc_parity"] = spice_dc_parity(va, params, tpl.inputs, tpl.outputs,
+                                                        export_cfg, tpl.spec["data"].get("sweep", {}))
             tb = export_cfg.get("testbench")
             if tb:
                 report["spice"] = spice_convergence(va, (tpl.root / tb).read_text())

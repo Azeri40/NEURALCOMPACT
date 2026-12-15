@@ -4,8 +4,8 @@ Evaluates the ``analog`` block of a module written by :func:`to_verilog_a` direc
 compares the result with :func:`numpy_predict` on the same bias points. A mismatch means the
 exporter emitted a different function than the model that was trained and benchmarked.
 
-shortcut: this checks the generated text, not a compiled OSDI model; add an ngspice + OpenVAF
-DC sweep comparison once those tools are part of the setup.
+This checks the generated text and needs no simulator; ``spice.dc_parity`` repeats the comparison
+on the OpenVAF-compiled model in ngspice when those tools are installed.
 """
 
 from __future__ import annotations
