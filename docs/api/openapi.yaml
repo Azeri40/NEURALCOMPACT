@@ -1,0 +1,4461 @@
+openapi: 3.1.0
+info:
+  title: CompactAI Backend API
+  description: Results Storage, experiment dashboard data, agent chat and job status for CompactAI (Team 17). Every scientific
+    value is read from run artifacts and carries provenance.
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      tags:
+      - health
+      summary: Liveness check
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /ready:
+    get:
+      tags:
+      - health
+      summary: Readiness of storage, agent and Job Gateway
+      operationId: ready_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadyResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /capabilities:
+    get:
+      tags:
+      - health
+      summary: What this deployment can do
+      operationId: capabilities_capabilities_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CapabilitiesResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /chat:
+    post:
+      tags:
+      - chat
+      summary: Ask the CompactAI agent
+      description: Sends the question to the configured agent. Returns the answer, the tool trace, related run/job ids, deterministic
+        result cards rendered from artifacts, and a number-grounding report. 503 `agent_unavailable` when no live agent is
+        connected; status `pending` when the file bridge has not answered yet (poll GET /chat/{request_id}).
+      operationId: chat_chat_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /chat/{request_id}:
+    get:
+      tags:
+      - chat
+      summary: Poll a pending chat request
+      operationId: chat_status_chat__request_id__get
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^req-[A-Za-z0-9_\-]{8,72}$
+          title: Request Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs:
+    get:
+      tags:
+      - runs
+      summary: List experiment runs
+      operationId: list_runs_runs_get
+      parameters:
+      - name: template
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[a-z0-9_]{1,64}$
+          - type: 'null'
+          title: Template
+      - name: model
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[a-z0-9_]{1,40}$
+          - type: 'null'
+          title: Model
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/RunStatus'
+          - type: 'null'
+          title: Status
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Q
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Since
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Until
+      - name: sort
+        in: query
+        required: false
+        schema:
+          enum:
+          - created_at
+          - run_id
+          - template
+          - model
+          - status
+          - duration_s
+          type: string
+          default: created_at
+          title: Sort
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(asc|desc)$
+          default: desc
+          title: Order
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100000
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_RunSummary_'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/compare:
+    post:
+      tags:
+      - runs
+      summary: Compare 2–8 runs (no ranking)
+      operationId: compare_runs_runs_compare_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComparisonRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparisonResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}:
+    get:
+      tags:
+      - runs
+      summary: Run metadata and configuration
+      operationId: get_run_runs__run_id__get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunDetail'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}/config:
+    get:
+      tags:
+      - runs
+      summary: Validated ExperimentConfig (config.yaml)
+      operationId: get_config_runs__run_id__config_get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}/loss:
+    get:
+      tags:
+      - runs
+      summary: Training/validation loss (metrics.jsonl)
+      operationId: get_loss_runs__run_id__loss_get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LossResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}/metrics:
+    get:
+      tags:
+      - runs
+      summary: benchmark.json + physics_report.json
+      operationId: get_metrics_runs__run_id__metrics_get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}/physics:
+    get:
+      tags:
+      - runs
+      summary: Physics validation report
+      operationId: get_physics_runs__run_id__physics_get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhysicsResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}/benchmark:
+    get:
+      tags:
+      - runs
+      summary: Accuracy, figures of merit, latency
+      operationId: get_benchmark_runs__run_id__benchmark_get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}/simulation:
+    get:
+      tags:
+      - runs
+      summary: Verilog-A export and SPICE reports
+      operationId: get_simulation_runs__run_id__simulation_get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulationResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}/artifacts:
+    get:
+      tags:
+      - artifacts
+      summary: Artifact manifest and completeness
+      operationId: list_artifacts_runs__run_id__artifacts_get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          title: Run Id
+      - name: hashes
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Compute SHA-256 for every servable artifact
+          default: false
+          title: Hashes
+        description: Compute SHA-256 for every servable artifact
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtifactManifest'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}/table/{path}:
+    get:
+      tags:
+      - artifacts
+      summary: CSV artifact as a JSON table
+      operationId: get_table_runs__run_id__table__path__get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          title: Run Id
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Path
+      - name: max_rows
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50000
+          minimum: 1
+          default: 20000
+          title: Max Rows
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}/artifacts/{path}:
+    get:
+      tags:
+      - artifacts
+      summary: Download one artifact (read-only, allowlisted types)
+      operationId: download_artifact_runs__run_id__artifacts__path__get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          title: Run Id
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Path
+      responses:
+        '200':
+          description: Artifact bytes
+          content:
+            application/octet-stream: {}
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /templates:
+    get:
+      tags:
+      - templates
+      summary: List device templates
+      operationId: list_templates_templates_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TemplateSummary'
+                type: array
+                title: Response List Templates Templates Get
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /templates/{template_id}:
+    get:
+      tags:
+      - templates
+      summary: Template definition and card
+      operationId: get_template_templates__template_id__get
+      parameters:
+      - name: template_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_]{0,63}$
+          title: Template Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateDetail'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /jobs:
+    get:
+      tags:
+      - jobs
+      summary: CompactAI jobs from the Gateway ledger
+      operationId: list_jobs_jobs_get
+      parameters:
+      - name: state
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/RunStatus'
+          - type: 'null'
+          title: State
+      - name: run_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          - type: 'null'
+          title: Run Id
+      - name: active
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Active
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_JobSummary_'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /jobs/budget:
+    get:
+      tags:
+      - jobs
+      summary: Remaining GPU budget (from the Gateway only)
+      operationId: budget_jobs_budget_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetStatus'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /jobs/{job_id}:
+    get:
+      tags:
+      - jobs
+      summary: Job status, progress and log tail
+      operationId: get_job_jobs__job_id__get
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]{1,12}(_[0-9]{1,6})?$
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobDetail'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}/cancel:
+    post:
+      tags:
+      - jobs
+      - runs
+      summary: Cancel the run's active job through the approved Job Gateway
+      description: Allowed only for active CompactAI jobs recorded in jobs.db and owned by the requester. Never runs scancel
+        directly.
+      operationId: cancel_run_runs__run_id__cancel_post
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          title: Run Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /runs/{run_id}/replay:
+    get:
+      tags:
+      - replay
+      summary: Recorded events of a completed run (no agent, no GPU)
+      operationId: replay_runs__run_id__replay_get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReplayResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /experiments/validate:
+    post:
+      tags:
+      - experiments
+      summary: Validate an ExperimentConfig
+      operationId: validate_experiments_validate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExperimentValidateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExperimentValidateResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /experiments/submit:
+    post:
+      tags:
+      - experiments
+      summary: Submit a validated experiment
+      operationId: submit_experiments_submit_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExperimentSubmitRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExperimentSubmitResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/health:
+    get:
+      tags:
+      - legacy /api (team skeleton)
+      summary: Health
+      operationId: health_api_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Health Api Health Get
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/templates:
+    get:
+      tags:
+      - legacy /api (team skeleton)
+      summary: Templates
+      operationId: templates_api_templates_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response Templates Api Templates Get
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/templates/{name}:
+    get:
+      tags:
+      - legacy /api (team skeleton)
+      summary: Template
+      operationId: template_api_templates__name__get
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Name
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Template Api Templates  Name  Get
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/runs:
+    post:
+      tags:
+      - legacy /api (team skeleton)
+      summary: Start Run
+      description: 'Start training + benchmark in the background; poll GET /api/runs/{id} until
+
+        ``status`` is ``completed`` or ``failed``.'
+      operationId: start_run_api_runs_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Start Run Api Runs Post
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+      - legacy /api (team skeleton)
+      summary: List All Runs
+      operationId: list_all_runs_api_runs_get
+      parameters:
+      - name: template
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Template
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response List All Runs Api Runs Get
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/runs/{run_id}:
+    get:
+      tags:
+      - legacy /api (team skeleton)
+      summary: Get Run
+      operationId: get_run_api_runs__run_id__get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Run Api Runs  Run Id  Get
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/runs/{run_id}/verilog-a:
+    get:
+      tags:
+      - legacy /api (team skeleton)
+      summary: Get Verilog A
+      operationId: get_verilog_a_api_runs__run_id__verilog_a_get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/plain:
+              schema:
+                type: string
+        '400':
+          description: Bad request
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/agent/chat:
+    post:
+      tags:
+      - legacy /api (team skeleton)
+      summary: Chat
+      description: 'Ask the agent a device question. Response: answer text, the run ids it produced or used,
+
+        a tool-call trace, and any numbers in the answer not found in tool results.'
+      operationId: chat_api_agent_chat_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegacyChatRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Chat Api Agent Chat Post
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    ArtifactInfo:
+      properties:
+        path:
+          type: string
+          title: Path
+        kind:
+          type: string
+          title: Kind
+        media_type:
+          type: string
+          title: Media Type
+        size_bytes:
+          type: integer
+          title: Size Bytes
+        modified_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Modified At
+        sha256:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sha256
+        downloadable:
+          type: boolean
+          title: Downloadable
+          default: true
+      type: object
+      required:
+      - path
+      - kind
+      - media_type
+      - size_bytes
+      title: ArtifactInfo
+    ArtifactManifest:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        artifacts:
+          items:
+            $ref: '#/components/schemas/ArtifactInfo'
+          type: array
+          title: Artifacts
+        expected_present:
+          additionalProperties:
+            type: boolean
+          type: object
+          title: Expected Present
+          description: Official run layout entries and whether each exists
+        missing:
+          items:
+            type: string
+          type: array
+          title: Missing
+        complete:
+          type: boolean
+          title: Complete
+          default: false
+        generated_at:
+          type: string
+          format: date-time
+          title: Generated At
+      type: object
+      required:
+      - run_id
+      - artifacts
+      - generated_at
+      title: ArtifactManifest
+    BenchmarkResponse:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        available:
+          type: boolean
+          title: Available
+        device_family:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Device Family
+        reference_model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reference Model
+        dataset_hash:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dataset Hash
+        eval_protocol:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Eval Protocol
+        accuracy:
+          items:
+            $ref: '#/components/schemas/MetricValue'
+          type: array
+          title: Accuracy
+        figures_of_merit:
+          items:
+            $ref: '#/components/schemas/MetricValue'
+          type: array
+          title: Figures Of Merit
+        performance:
+          items:
+            $ref: '#/components/schemas/MetricValue'
+          type: array
+          title: Performance
+        provenance:
+          anyOf:
+          - $ref: '#/components/schemas/Provenance'
+          - type: 'null'
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - run_id
+      - available
+      title: BenchmarkResponse
+    BudgetStatus:
+      properties:
+        available:
+          type: boolean
+          title: Available
+        remaining_minutes:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Remaining Minutes
+        used_minutes:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Used Minutes
+        open_jobs:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Open Jobs
+        max_open_jobs:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Max Open Jobs
+        source:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Message
+      type: object
+      required:
+      - available
+      title: BudgetStatus
+    CancelRequest:
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+          minLength: 3
+          title: Reason
+        job_id:
+          anyOf:
+          - type: string
+            pattern: ^[0-9]{1,12}(_[0-9]{1,6})?$
+          - type: 'null'
+          title: Job Id
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      title: CancelRequest
+    CancelResponse:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        job_id:
+          type: string
+          title: Job Id
+        cancelled:
+          type: boolean
+          title: Cancelled
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - run_id
+      - job_id
+      - cancelled
+      - message
+      title: CancelResponse
+    CapabilitiesResponse:
+      properties:
+        version:
+          type: string
+          title: Version
+        mode:
+          type: string
+          title: Mode
+        agent_mode:
+          type: string
+          title: Agent Mode
+        agent_available:
+          type: boolean
+          title: Agent Available
+        gateway_available:
+          type: boolean
+          title: Gateway Available
+        cancellation_supported:
+          type: boolean
+          title: Cancellation Supported
+        structured_submission_supported:
+          type: boolean
+          title: Structured Submission Supported
+        shared_experiment_config:
+          type: boolean
+          title: Shared Experiment Config
+        shared_evaluation_schemas:
+          type: boolean
+          title: Shared Evaluation Schemas
+        auth_required:
+          type: boolean
+          title: Auth Required
+        poll_interval_s:
+          type: number
+          title: Poll Interval S
+          default: 5.0
+      type: object
+      required:
+      - version
+      - mode
+      - agent_mode
+      - agent_available
+      - gateway_available
+      - cancellation_supported
+      - structured_submission_supported
+      - shared_experiment_config
+      - shared_evaluation_schemas
+      - auth_required
+      title: CapabilitiesResponse
+    ChatMessage:
+      properties:
+        role:
+          type: string
+          enum:
+          - user
+          - assistant
+          title: Role
+        content:
+          type: string
+          maxLength: 8000
+          title: Content
+      additionalProperties: false
+      type: object
+      required:
+      - role
+      - content
+      title: ChatMessage
+    ChatRequest:
+      properties:
+        question:
+          type: string
+          maxLength: 4000
+          minLength: 1
+          title: Question
+        session_id:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          title: Session Id
+          default: default
+        history:
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+          type: array
+          maxItems: 20
+          title: History
+        client_request_id:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_\-]{8,64}$
+          - type: 'null'
+          title: Client Request Id
+          description: 'Idempotency key: retries with the same key never create a second agent request'
+      additionalProperties: false
+      type: object
+      required:
+      - question
+      title: ChatRequest
+    ChatResponse:
+      properties:
+        request_id:
+          type: string
+          title: Request Id
+        session_id:
+          type: string
+          title: Session Id
+        status:
+          type: string
+          enum:
+          - completed
+          - pending
+          - error
+          title: Status
+        answer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Answer
+        answer_trust:
+          type: string
+          enum:
+          - no_numbers
+          - grounded
+          - contains_unverified_numbers
+          - no_answer
+          title: Answer Trust
+          default: no_answer
+        tool_trace:
+          items:
+            $ref: '#/components/schemas/ToolTraceItem'
+          type: array
+          title: Tool Trace
+        run_ids:
+          items:
+            type: string
+          type: array
+          title: Run Ids
+        job_ids:
+          items:
+            type: string
+          type: array
+          title: Job Ids
+        sources:
+          items:
+            $ref: '#/components/schemas/SourceRef'
+          type: array
+          title: Sources
+        result_cards:
+          items:
+            $ref: '#/components/schemas/ResultCard'
+          type: array
+          title: Result Cards
+        grounding:
+          $ref: '#/components/schemas/GroundingReport'
+        agent_mode:
+          type: string
+          title: Agent Mode
+        development_fixture:
+          type: boolean
+          title: Development Fixture
+          default: false
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - request_id
+      - session_id
+      - status
+      - agent_mode
+      - created_at
+      title: ChatResponse
+    ComparisonRequest:
+      properties:
+        run_ids:
+          items:
+            type: string
+            pattern: ^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$
+          type: array
+          maxItems: 8
+          minItems: 2
+          title: Run Ids
+      additionalProperties: false
+      type: object
+      required:
+      - run_ids
+      title: ComparisonRequest
+    ComparisonResponse:
+      properties:
+        runs:
+          items:
+            $ref: '#/components/schemas/RunSummary'
+          type: array
+          title: Runs
+        rows:
+          items:
+            $ref: '#/components/schemas/ComparisonRow'
+          type: array
+          title: Rows
+        comparable:
+          type: boolean
+          title: Comparable
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+      type: object
+      required:
+      - runs
+      - rows
+      - comparable
+      title: ComparisonResponse
+    ComparisonRow:
+      properties:
+        metric:
+          type: string
+          title: Metric
+        label:
+          type: string
+          title: Label
+        unit:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Unit
+        group:
+          type: string
+          enum:
+          - accuracy
+          - figures_of_merit
+          - performance
+          - physics
+          - spice
+          title: Group
+        values:
+          additionalProperties:
+            $ref: '#/components/schemas/MetricValue'
+          type: object
+          title: Values
+      type: object
+      required:
+      - metric
+      - label
+      - group
+      - values
+      title: ComparisonRow
+    ComponentStatus:
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - disabled
+          - unavailable
+          - error
+          title: Status
+        detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Detail
+      type: object
+      required:
+      - status
+      title: ComponentStatus
+    ConfigResponse:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        available:
+          type: boolean
+          title: Available
+        config:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Config
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        provenance:
+          anyOf:
+          - $ref: '#/components/schemas/Provenance'
+          - type: 'null'
+      type: object
+      required:
+      - run_id
+      - available
+      title: ConfigResponse
+    ErrorBody:
+      properties:
+        code:
+          type: string
+          title: Code
+        message:
+          type: string
+          title: Message
+        request_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Request Id
+        details:
+          additionalProperties: true
+          type: object
+          title: Details
+      type: object
+      required:
+      - code
+      - message
+      title: ErrorBody
+    ErrorResponse:
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      type: object
+      required:
+      - error
+      title: ErrorResponse
+    ExperimentSubmitRequest:
+      properties:
+        normalized_config:
+          additionalProperties: true
+          type: object
+          title: Normalized Config
+        validation_token:
+          type: string
+          pattern: ^val-[0-9a-f]{16}$
+          title: Validation Token
+        confirm_gpu_submission:
+          type: boolean
+          title: Confirm Gpu Submission
+          description: 'Must be true: an explicit user authorisation to spend GPU budget'
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - normalized_config
+      - validation_token
+      title: ExperimentSubmitRequest
+    ExperimentSubmitResponse:
+      properties:
+        job_id:
+          type: string
+          title: Job Id
+        run_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Run Id
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - job_id
+      - message
+      title: ExperimentSubmitResponse
+    ExperimentValidateRequest:
+      properties:
+        config:
+          additionalProperties: true
+          type: object
+          title: Config
+      additionalProperties: false
+      type: object
+      required:
+      - config
+      title: ExperimentValidateRequest
+    ExperimentValidateResponse:
+      properties:
+        valid:
+          type: boolean
+          title: Valid
+        errors:
+          items:
+            type: string
+          type: array
+          title: Errors
+        normalized_config:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Normalized Config
+        validation_token:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Validation Token
+        schema_source:
+          type: string
+          enum:
+          - shared
+          - compat
+          title: Schema Source
+      type: object
+      required:
+      - valid
+      - schema_source
+      title: ExperimentValidateResponse
+    GroundingReport:
+      properties:
+        numbers_in_answer:
+          type: integer
+          title: Numbers In Answer
+          default: 0
+        grounded:
+          items:
+            type: string
+          type: array
+          title: Grounded
+        ungrounded:
+          items:
+            type: string
+          type: array
+          title: Ungrounded
+        agent_reported_check:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Agent Reported Check
+          description: Ungrounded numbers reported by the agent's own grounding_check, if provided
+      type: object
+      title: GroundingReport
+    HealthResponse:
+      properties:
+        status:
+          type: string
+          const: ok
+          title: Status
+          default: ok
+        service:
+          type: string
+          title: Service
+          default: compactai-backend
+        version:
+          type: string
+          title: Version
+        mode:
+          type: string
+          title: Mode
+      type: object
+      required:
+      - version
+      - mode
+      title: HealthResponse
+    JobDetail:
+      properties:
+        job_id:
+          type: string
+          title: Job Id
+        run_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Run Id
+        state:
+          $ref: '#/components/schemas/RunStatus'
+          default: unknown
+        raw_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Raw State
+        job_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Job Name
+        owner:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Owner
+        gpu_slice:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gpu Slice
+        submitted_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Submitted At
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        ended_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ended At
+        duration_s:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Duration S
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        reason_explanation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason Explanation
+        is_active:
+          type: boolean
+          title: Is Active
+          default: false
+        requested_resources:
+          additionalProperties: true
+          type: object
+          title: Requested Resources
+        progress:
+          anyOf:
+          - $ref: '#/components/schemas/TrainingProgress'
+          - type: 'null'
+        log_tail:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Log Tail
+        cancellable:
+          type: boolean
+          title: Cancellable
+          default: false
+        cancel_blocked_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cancel Blocked Reason
+      type: object
+      required:
+      - job_id
+      title: JobDetail
+    JobSummary:
+      properties:
+        job_id:
+          type: string
+          title: Job Id
+        run_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Run Id
+        state:
+          $ref: '#/components/schemas/RunStatus'
+          default: unknown
+        raw_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Raw State
+        job_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Job Name
+        owner:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Owner
+        gpu_slice:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gpu Slice
+        submitted_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Submitted At
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        ended_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ended At
+        duration_s:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Duration S
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        reason_explanation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason Explanation
+        is_active:
+          type: boolean
+          title: Is Active
+          default: false
+      type: object
+      required:
+      - job_id
+      title: JobSummary
+    LegacyChatRequest:
+      properties:
+        message:
+          type: string
+          title: Message
+        history:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: History
+          description: Prior turns as {role, content} text messages
+      type: object
+      required:
+      - message
+      title: LegacyChatRequest
+    LossPoint:
+      properties:
+        epoch:
+          type: integer
+          title: Epoch
+        train_loss:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Train Loss
+        val_loss:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Val Loss
+        lr:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Lr
+        time_s:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Time S
+      type: object
+      required:
+      - epoch
+      title: LossPoint
+    LossResponse:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        available:
+          type: boolean
+          title: Available
+        points:
+          items:
+            $ref: '#/components/schemas/LossPoint'
+          type: array
+          title: Points
+        current_epoch:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Current Epoch
+        total_epochs:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Total Epochs
+          description: From config.yaml 'epochs'; None if unknown
+        progress:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Progress
+          description: current/total in [0,1]; None when either is unknown
+        truncated:
+          type: boolean
+          title: Truncated
+          default: false
+        skipped_lines:
+          type: integer
+          title: Skipped Lines
+          default: 0
+        provenance:
+          anyOf:
+          - $ref: '#/components/schemas/Provenance'
+          - type: 'null'
+      type: object
+      required:
+      - run_id
+      - available
+      title: LossResponse
+    MetricValue:
+      properties:
+        name:
+          type: string
+          title: Name
+        label:
+          type: string
+          title: Label
+        value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Value
+        unit:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Unit
+        status:
+          type: string
+          enum:
+          - available
+          - not_available
+          - not_applicable
+          title: Status
+          default: not_available
+        reference_value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Reference Value
+        reference_model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reference Model
+        abs_error:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Abs Error
+        rel_error:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Rel Error
+          description: Relative error as a fraction (not percent)
+        provenance:
+          anyOf:
+          - $ref: '#/components/schemas/Provenance'
+          - type: 'null'
+      type: object
+      required:
+      - name
+      - label
+      title: MetricValue
+    MetricsResponse:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        benchmark:
+          $ref: '#/components/schemas/BenchmarkResponse'
+        physics:
+          $ref: '#/components/schemas/PhysicsResponse'
+      type: object
+      required:
+      - run_id
+      - benchmark
+      - physics
+      title: MetricsResponse
+      description: '``get_metrics``: benchmark.json + physics_report.json merged (PDF §8.2).'
+    PaginatedResponse_JobSummary_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/JobSummary'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: PaginatedResponse[JobSummary]
+    PaginatedResponse_RunSummary_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/RunSummary'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: PaginatedResponse[RunSummary]
+    PhysicsCheckRow:
+      properties:
+        name:
+          type: string
+          title: Name
+        label:
+          type: string
+          title: Label
+        value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Value
+        tolerance:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Tolerance
+        unit:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Unit
+        status:
+          type: string
+          enum:
+          - pass
+          - fail
+          - not_available
+          - not_applicable
+          title: Status
+          default: not_available
+        explanation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Explanation
+        provenance:
+          anyOf:
+          - $ref: '#/components/schemas/Provenance'
+          - type: 'null'
+      type: object
+      required:
+      - name
+      - label
+      title: PhysicsCheckRow
+    PhysicsResponse:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        available:
+          type: boolean
+          title: Available
+        overall_status:
+          type: string
+          enum:
+          - pass
+          - fail
+          - not_available
+          - not_applicable
+          title: Overall Status
+          default: not_available
+        checks:
+          items:
+            $ref: '#/components/schemas/PhysicsCheckRow'
+          type: array
+          title: Checks
+        provenance:
+          anyOf:
+          - $ref: '#/components/schemas/Provenance'
+          - type: 'null'
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - run_id
+      - available
+      title: PhysicsResponse
+    Provenance:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        artifact:
+          type: string
+          title: Artifact
+          description: Path of the source artifact, relative to the run directory
+        sha256:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sha256
+          description: SHA-256 of the artifact bytes that were read
+        key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Key
+          description: Location of the value inside the artifact
+        recorded_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Recorded At
+        fixture:
+          type: boolean
+          title: Fixture
+          description: True when the run is a labelled development/test fixture
+          default: false
+      type: object
+      required:
+      - run_id
+      - artifact
+      title: Provenance
+    ReadyResponse:
+      properties:
+        status:
+          type: string
+          enum:
+          - ready
+          - degraded
+          title: Status
+        version:
+          type: string
+          title: Version
+        mode:
+          type: string
+          title: Mode
+        components:
+          additionalProperties:
+            $ref: '#/components/schemas/ComponentStatus'
+          type: object
+          title: Components
+      type: object
+      required:
+      - status
+      - version
+      - mode
+      - components
+      title: ReadyResponse
+    ReplayEvent:
+      properties:
+        index:
+          type: integer
+          title: Index
+        kind:
+          type: string
+          enum:
+          - config
+          - agent_tool
+          - agent_answer
+          - training
+          - physics
+          - benchmark
+          - export
+          - spice
+          - note
+          title: Kind
+        title:
+          type: string
+          title: Title
+        timestamp:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Timestamp
+          description: Recorded time, or None if the artifact has none
+        payload:
+          additionalProperties: true
+          type: object
+          title: Payload
+        source_artifact:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Artifact
+      type: object
+      required:
+      - index
+      - kind
+      - title
+      title: ReplayEvent
+    ReplayResponse:
+      properties:
+        label:
+          type: string
+          title: Label
+          default: REPLAY — Previously completed experiment.
+        run_id:
+          type: string
+          title: Run Id
+        run:
+          $ref: '#/components/schemas/RunSummary'
+        original_started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Original Started At
+        original_ended_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Original Ended At
+        tool_trace_available:
+          type: boolean
+          title: Tool Trace Available
+        training_log_available:
+          type: boolean
+          title: Training Log Available
+        events:
+          items:
+            $ref: '#/components/schemas/ReplayEvent'
+          type: array
+          title: Events
+        notices:
+          items:
+            type: string
+          type: array
+          title: Notices
+      type: object
+      required:
+      - run_id
+      - run
+      - tool_trace_available
+      - training_log_available
+      - events
+      title: ReplayResponse
+    ResultCard:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        title:
+          type: string
+          title: Title
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        is_fixture:
+          type: boolean
+          title: Is Fixture
+          default: false
+        metrics:
+          items:
+            $ref: '#/components/schemas/MetricValue'
+          type: array
+          title: Metrics
+        physics_overall:
+          type: string
+          enum:
+          - pass
+          - fail
+          - not_available
+          - not_applicable
+          title: Physics Overall
+          default: not_available
+      type: object
+      required:
+      - run_id
+      - title
+      - status
+      title: ResultCard
+      description: Deterministic result card rendered from run artifacts, never from LLM text.
+    RunDetail:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        template:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Template
+        model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model
+        status:
+          $ref: '#/components/schemas/RunStatus'
+          default: unknown
+        status_source:
+          type: string
+          title: Status Source
+          description: meta.json, jobs.db, or inferred from artifacts
+          default: inferred
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        ended_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ended At
+        duration_s:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Duration S
+        seed:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Seed
+        slurm_job_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Slurm Job Id
+        owner:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Owner
+        dataset_hash:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dataset Hash
+        git_sha:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Git Sha
+        availability:
+          additionalProperties:
+            type: boolean
+          type: object
+          title: Availability
+        is_fixture:
+          type: boolean
+          title: Is Fixture
+          default: false
+        meta:
+          additionalProperties: true
+          type: object
+          title: Meta
+        meta_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Meta Error
+        config:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Config
+        config_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Config Error
+        config_source:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Config Source
+          description: Artifact the config was read from (config.yaml or run.json)
+        artifact_count:
+          type: integer
+          title: Artifact Count
+          default: 0
+        notes_available:
+          type: boolean
+          title: Notes Available
+          default: false
+      type: object
+      required:
+      - run_id
+      title: RunDetail
+    RunRequest:
+      properties:
+        template:
+          type: string
+          title: Template
+        data_source:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Data Source
+        data_options:
+          additionalProperties: true
+          type: object
+          title: Data Options
+        model:
+          additionalProperties: true
+          type: object
+          title: Model
+        training:
+          additionalProperties: true
+          type: object
+          title: Training
+      type: object
+      required:
+      - template
+      title: RunRequest
+    RunStatus:
+      type: string
+      enum:
+      - pending
+      - queued
+      - running
+      - completed
+      - failed
+      - cancelled
+      - timeout
+      - out_of_memory
+      - unknown
+      title: RunStatus
+    RunSummary:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        template:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Template
+        model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model
+        status:
+          $ref: '#/components/schemas/RunStatus'
+          default: unknown
+        status_source:
+          type: string
+          title: Status Source
+          description: meta.json, jobs.db, or inferred from artifacts
+          default: inferred
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        ended_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ended At
+        duration_s:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Duration S
+        seed:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Seed
+        slurm_job_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Slurm Job Id
+        owner:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Owner
+        dataset_hash:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dataset Hash
+        git_sha:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Git Sha
+        availability:
+          additionalProperties:
+            type: boolean
+          type: object
+          title: Availability
+        is_fixture:
+          type: boolean
+          title: Is Fixture
+          default: false
+      type: object
+      required:
+      - run_id
+      title: RunSummary
+    SimulationResponse:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        export_available:
+          type: boolean
+          title: Export Available
+        export:
+          items:
+            $ref: '#/components/schemas/MetricValue'
+          type: array
+          title: Export
+        export_details:
+          additionalProperties: true
+          type: object
+          title: Export Details
+        export_provenance:
+          anyOf:
+          - $ref: '#/components/schemas/Provenance'
+          - type: 'null'
+        spice_available:
+          type: boolean
+          title: Spice Available
+        spice_rows:
+          items:
+            $ref: '#/components/schemas/SpiceRow'
+          type: array
+          title: Spice Rows
+        spice_provenance:
+          anyOf:
+          - $ref: '#/components/schemas/Provenance'
+          - type: 'null'
+        verilog_a_path:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Verilog A Path
+        curve_artifacts:
+          items:
+            type: string
+          type: array
+          title: Curve Artifacts
+        errors:
+          items:
+            type: string
+          type: array
+          title: Errors
+      type: object
+      required:
+      - run_id
+      - export_available
+      - spice_available
+      title: SimulationResponse
+    SourceRef:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        artifact:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Artifact
+        label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Label
+      type: object
+      required:
+      - run_id
+      title: SourceRef
+    SpiceRow:
+      properties:
+        circuit:
+          type: string
+          title: Circuit
+        model:
+          type: string
+          title: Model
+        convergence_rate:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Convergence Rate
+          description: Fraction of successful scenarios, 0..1
+        median_runtime_s:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Median Runtime S
+        iqr_runtime_s:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Iqr Runtime S
+        newton_iterations:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Newton Iterations
+        n_repeats:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: N Repeats
+        n_scenarios:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: N Scenarios
+        provenance:
+          anyOf:
+          - $ref: '#/components/schemas/Provenance'
+          - type: 'null'
+      type: object
+      required:
+      - circuit
+      - model
+      title: SpiceRow
+    TableResponse:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        artifact:
+          type: string
+          title: Artifact
+        columns:
+          items:
+            type: string
+          type: array
+          title: Columns
+        rows:
+          items:
+            items:
+              anyOf:
+              - type: number
+              - type: string
+              - type: 'null'
+            type: array
+          type: array
+          title: Rows
+        truncated:
+          type: boolean
+          title: Truncated
+          default: false
+        provenance:
+          $ref: '#/components/schemas/Provenance'
+      type: object
+      required:
+      - run_id
+      - artifact
+      - columns
+      - rows
+      - provenance
+      title: TableResponse
+    TemplateDetail:
+      properties:
+        template_id:
+          type: string
+          title: Template Id
+        device:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Device
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        status:
+          type: string
+          enum:
+          - available
+          - incomplete
+          - invalid
+          title: Status
+          default: incomplete
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        inputs:
+          items:
+            type: string
+          type: array
+          title: Inputs
+        outputs:
+          items:
+            type: string
+          type: array
+          title: Outputs
+        constraints:
+          items:
+            type: string
+          type: array
+          title: Constraints
+        supported_models:
+          items:
+            type: string
+          type: array
+          title: Supported Models
+        data_sources:
+          items:
+            type: string
+          type: array
+          title: Data Sources
+        has_card:
+          type: boolean
+          title: Has Card
+          default: false
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        data_source:
+          title: Data Source
+        sweep:
+          title: Sweep
+        figures_of_merit:
+          items:
+            type: string
+          type: array
+          title: Figures Of Merit
+        capabilities:
+          items:
+            type: string
+          type: array
+          title: Capabilities
+        raw:
+          additionalProperties: true
+          type: object
+          title: Raw
+        card_markdown:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Card Markdown
+      type: object
+      required:
+      - template_id
+      title: TemplateDetail
+    TemplateSummary:
+      properties:
+        template_id:
+          type: string
+          title: Template Id
+        device:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Device
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        status:
+          type: string
+          enum:
+          - available
+          - incomplete
+          - invalid
+          title: Status
+          default: incomplete
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        inputs:
+          items:
+            type: string
+          type: array
+          title: Inputs
+        outputs:
+          items:
+            type: string
+          type: array
+          title: Outputs
+        constraints:
+          items:
+            type: string
+          type: array
+          title: Constraints
+        supported_models:
+          items:
+            type: string
+          type: array
+          title: Supported Models
+        data_sources:
+          items:
+            type: string
+          type: array
+          title: Data Sources
+        has_card:
+          type: boolean
+          title: Has Card
+          default: false
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - template_id
+      title: TemplateSummary
+    ToolTraceItem:
+      properties:
+        step:
+          type: integer
+          title: Step
+        tool:
+          type: string
+          title: Tool
+        arguments:
+          additionalProperties: true
+          type: object
+          title: Arguments
+        status:
+          type: string
+          enum:
+          - ok
+          - error
+          - rejected
+          - unknown
+          title: Status
+          default: unknown
+        output_summary:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Output Summary
+        observation:
+          title: Observation
+        run_ids:
+          items:
+            type: string
+          type: array
+          title: Run Ids
+        job_ids:
+          items:
+            type: string
+          type: array
+          title: Job Ids
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        duration_ms:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Duration Ms
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - step
+      - tool
+      title: ToolTraceItem
+    TrainingProgress:
+      properties:
+        current_epoch:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Current Epoch
+        total_epochs:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Total Epochs
+        fraction:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Fraction
+        last_train_loss:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Last Train Loss
+        last_val_loss:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Last Val Loss
+      type: object
+      title: TrainingProgress

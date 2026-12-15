@@ -1,0 +1,27 @@
+# CompactAI Streamlit theme: colours from the original React UI (src/style.css).
+[theme]
+base = "light"
+primaryColor = "#171717"          # ink (original btn-ink)
+backgroundColor = "#fafaf7"       # canvas
+secondaryBackgroundColor = "#f1f2ea"
+textColor = "#171717"
+linkColor = "#2b2d2f"
+borderColor = "#e7e7e1"           # line
+baseRadius = "0.75rem"
+font = "sans-serif"
+showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#ffffff"
+
+[server]
+headless = true
+address = "127.0.0.1"
+port = 8501
+
+[browser]
+gatherUsageStats = false
+serverAddress = "127.0.0.1"
+
+[client]
+toolbarMode = "minimal"

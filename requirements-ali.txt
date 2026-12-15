@@ -1,0 +1,25 @@
+# CompactAI — Ali Huseynli's components (Python frontend, FastAPI backend, backup).
+# CPU only: PyTorch is NOT required to run the dashboard/API (install torch only to run training or tests/integration/test_team_pipeline.py). Versions verified together on Python 3.13.9 (Windows 11), 2026-12-15.
+# Install:  python -m pip install -r requirements-ali.txt
+
+# Backend
+fastapi==0.168.1
+starlette==1.10.0
+uvicorn==0.57.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+httpx==0.29.0
+PyYAML==6.0.4
+numpy==2.5.5          # shared neuralcompact package (team /api routes, run records)
+
+# Frontend
+streamlit==1.68.0
+plotly==7.2.0
+pandas==3.1.2
+matplotlib==3.11.2
+
+# Tests and quality (not needed at runtime)
+pytest==9.2.0
+pytest-cov==7.1.0
+jsonschema==4.26.0
+ruff==0.17.7
