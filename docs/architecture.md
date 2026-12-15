@@ -51,11 +51,19 @@ runs/<id>/run.json
   "physics": [{"check": "...", "passed": bool, "value": float, "tol": float}],
   "figures_of_merit": {"<fom>": {"reference": f, "model": f, "abs_error": f, "rel_error": f}},
   "fit_validation": {"<output>": {"rmse": f, "log_rmse_decades": f, "relative_rmse": f}},
+  "fit_test": {"<output>": {"rmse": f, "log_rmse_decades": f, "relative_rmse": f}},
   "spice": {"status": "passed|failed|skipped", "wall_seconds": f, "newton_iterations": int}
 }
 ```
 
 Templates may add keys (RRAM adds `loop` for plotting).
+
+`fit_validation` is measured on the validation split (used for early stopping and tuning).
+`fit_test` is only present for a curve-holdout split: it is measured on whole held-out
+curves that were never used for training or model selection, so quote it as the
+generalisation result. `fit`, `physics` and `figures_of_merit` are still computed on the
+full data set (train + val + test). The run record's `data.split` lists the held-out
+curve values (see `neuralcompact/training/splits.py`).
 
 ## Deployment
 

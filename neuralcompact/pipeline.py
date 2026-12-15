@@ -19,6 +19,16 @@ from neuralcompact.export.verilog_a import to_verilog_a
 from neuralcompact.inference import numpy_predict
 from neuralcompact.spice.convergence import spice_convergence
 from neuralcompact.templates import get_template
+from neuralcompact.training.splits import split_for_training
+
+
+def _fit_metrics(predict, data, outputs: list[str]) -> dict[str, dict[str, float]]:
+    """Per-output error metrics of ``predict`` on one split."""
+    y = predict(data.X)
+    return {name: {"rmse": metrics.rmse(y[:, j], data.Y[:, j]),
+                   "log_rmse_decades": metrics.log_rmse(y[:, j], data.Y[:, j]),
+                   "relative_rmse": metrics.relative_rmse(y[:, j], data.Y[:, j])}
+            for j, name in enumerate(outputs)}
 
 
 def prepare_run(template_name: str, data_source: str | None = None,
@@ -45,20 +55,15 @@ def execute_run(record: dict[str, Any]) -> dict[str, Any]:
 
         t0 = time.perf_counter()
         data = tpl.load_data(config["data_source"], **config["data_options"])
-        train_data, val_data = data.split(train_cfg.get("val_fraction", 0.2),
-                                          int(train_cfg.get("seed", 0)))
+        train_data, val_data, test_data, split_info = split_for_training(data, train_cfg)
         model, train_info = train(tpl, train_data, val_data, model_cfg, train_cfg)
         params = model.export_params()
         predict = numpy_predict(params)  # benchmark the exact function that gets exported
 
         report = tpl.benchmark(predict, data)
-        yv = predict(val_data.X)
-        report["fit_validation"] = {
-            name: {"rmse": metrics.rmse(yv[:, j], val_data.Y[:, j]),
-                   "log_rmse_decades": metrics.log_rmse(yv[:, j], val_data.Y[:, j]),
-                   "relative_rmse": metrics.relative_rmse(yv[:, j], val_data.Y[:, j])}
-            for j, name in enumerate(tpl.outputs)
-        }
+        report["fit_validation"] = _fit_metrics(predict, val_data, tpl.outputs)
+        if test_data is not None:  # held-out curves: never used for training or model choice
+            report["fit_test"] = _fit_metrics(predict, test_data, tpl.outputs)
 
         export_cfg = tpl.spec.get("export")
         artifacts = {"model": runs.write_artifact(record["id"], "model.json", json.dumps(params))}
@@ -72,7 +77,9 @@ def execute_run(record: dict[str, Any]) -> dict[str, Any]:
         record.update(status="completed", metrics=report, artifacts=artifacts,
                       training={k: v for k, v in train_info.items()},
                       data={"source": data.source, "n_points": len(data.X),
-                            "n_train": len(train_data.X), "n_val": len(val_data.X)},
+                            "n_train": len(train_data.X), "n_val": len(val_data.X),
+                            "n_test": len(test_data.X) if test_data is not None else 0,
+                            "split": split_info},
                       wall_seconds=time.perf_counter() - t0)
     except Exception as exc:  # the failure itself is a logged result
         record.update(status="failed", error=f"{type(exc).__name__}: {exc}",

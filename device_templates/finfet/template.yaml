@@ -41,7 +41,9 @@ training:
   epochs: 400
   lr: 3.0e-3
   batch_size: 256
-  val_fraction: 0.2
+  # Whole Id-Vds curves (one per Vgs value) go to one split: Vgs index % 7 == 3 -> val,
+  # == 6 -> test, else train. See neuralcompact/training/splits.py.
+  split: {method: curve_holdout, curve_input: vgs, period: 7, val_slot: 3, test_slot: 6}
   seed: 0
   log_every: 50
 
