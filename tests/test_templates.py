@@ -57,3 +57,24 @@ def test_rram_reference_loop():
     assert 0.6 < fom["v_set_V"]["reference"] < 0.9
     assert -0.8 < fom["v_reset_V"]["reference"] < -0.4
     assert fom["on_off_ratio"]["reference"] > 10
+
+
+ASAP7_SNIPPET = """* HSPICE card fragment in the ASAP7 layout
+.model nmos_rvt nmos level = 72
++version = 107             bulkmod = 1               igcmod  = 1
++eot     = 1e-009          hfin    = 3.2e-008        eotbox  = 1.4e-007
+.model pmos_rvt pmos level = 72
++eot     = 1e-009          hfin    = 3.2e-008
+"""
+
+
+def test_asap7_card_conversion():
+    get_template("finfet")
+    conv = sys.modules["nc_device_templates.finfet"].asap7_to_ngspice
+    card = conv(ASAP7_SNIPPET, "nmos_rvt", {"hfin": 40e-9, "igcmod": 0})
+    assert card.startswith(".model nmos1 bsimcmg_va type=1")
+    assert "hfin = 4e-08" in card and "igcmod = 0" in card
+    assert "eotbox  = 1.4e-007" in card and "pmos" not in card  # only `eot` alone is touched
+    assert "type=-1" in conv(ASAP7_SNIPPET, "pmos_rvt")
+    with pytest.raises(ValueError):
+        conv(ASAP7_SNIPPET, "nmos_lvt")

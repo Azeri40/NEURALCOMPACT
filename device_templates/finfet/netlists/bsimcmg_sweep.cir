@@ -1,17 +1,21 @@
 * BSIM-CMG FinFET Id-Vg family for neural compact-model training data.
-* Placeholders filled by template.py: {OSDI} {MODELCARD} {OUTFILE} {VG0} {VG1} {DVG} {VD0} {VD1} {DVD}
+* Placeholders (brace-wrapped) filled by template.py: OSDI MODELCARD OUTFILE VG0 VG1 DVG VD0 VD1 DVD
+*   TEMP (degC) L (m) NFIN. Don't write them with braces in comments: they get substituted.
 * Build the OSDI file from the CMC BSIM-CMG Verilog-A with OpenVAF:  openvaf bsimcmg.va
-* MODELCARD must define `.model nmos1 bsimcmg (...)` for your technology.
+* MODELCARD is the card text, `.model nmos1 bsimcmg_va (type=1 ...)`, inlined by template.py
+* (which also converts the ASAP7 HSPICE .pm card to this form). The OSDI module has 5 terminals: d g s e(body) t(thermal);
+* t is grounded because the card has shmod=0 (no self-heating).
 
 .control
 pre_osdi {OSDI}
 .endc
 
-.include {MODELCARD}
+{MODELCARD}
+.options temp={TEMP}
 
 vd d 0 0
 vg g 0 0
-N1 d g 0 0 nmos1 L=20n NFIN=1
+N1 d g 0 0 0 nmos1 L={L} NFIN={NFIN}
 
 .save -i(vd) @n1[qg] @n1[qd] @n1[qs]
 

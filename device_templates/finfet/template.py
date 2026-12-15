@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import re
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -27,6 +30,29 @@ def synthetic_finfet(vgs: np.ndarray, vds: np.ndarray, vth0: float = 0.30, n: fl
     qd = -qg * (0.4 + 0.1 * np.tanh(vds / 0.2))          # smooth 50/50 -> 40/60 partition
     qs = -qg - qd
     return {"ids": ids, "qg": qg, "qd": qd, "qs": qs}
+
+
+def asap7_to_ngspice(pm_text: str, flavor: str = "nmos_rvt",
+                     overrides: dict[str, float] | None = None, name: str = "nmos1") -> str:
+    """Turn one `.model` block of the ASAP7 HSPICE card into an ngspice OSDI BSIM-CMG card.
+
+    HSPICE names the built-in BSIM-CMG `nmos level = 72`; in ngspice the model comes from the
+    compiled Verilog-A module `bsimcmg_va`, selected by `type=1` (n) or `type=-1` (p).
+    `overrides` replaces card parameters (e.g. {"hfin": 40e-9, "eot": 0.9e-9}).
+    The card is BSIM-CMG v107; the v111 code ignores the dropped switches version/coremod/
+    capmod/nseg with a warning.
+    """
+    m = re.search(rf"^\.model\s+{flavor}\s+([np])mos\s+level\s*=\s*72\b(.*?)(?=^\.model|\Z)",
+                  pm_text, re.DOTALL | re.MULTILINE | re.IGNORECASE)
+    if not m:
+        raise ValueError(f"no BSIM-CMG (level=72) model '{flavor}' in the card")
+    body = m.group(2)
+    for key, val in (overrides or {}).items():
+        body, n = re.subn(rf"(?<![\w.]){key}\s*=\s*[^\s]+", f"{key} = {val:.10g}", body, flags=re.IGNORECASE)
+        if n != 1:
+            raise ValueError(f"parameter '{key}' found {n} times in '{flavor}', expected once")
+    dev_type = 1 if m.group(1).lower() == "n" else -1
+    return f".model {name} bsimcmg_va type={dev_type}{body}".rstrip() + "\n"
 
 
 class Template(DeviceTemplate):
@@ -57,12 +83,35 @@ class Template(DeviceTemplate):
         return DeviceData(X, Y, self.inputs, self.outputs, source)
 
     def _ngspice(self, vg: np.ndarray, vd: np.ndarray, options: dict[str, Any]):
-        """Nested DC sweep of BSIM-CMG. Requires options: osdi (compiled bsimcmg.osdi path)
-        and modelcard (a .model line/file for the device). Charges come from the OSDI
-        operating-point variables qg/qd/qs. UNTESTED end-to-end: verify on your setup."""
+        """Nested DC sweep of BSIM-CMG (Verilog-A compiled to OSDI) in ngspice.
+
+        options (each falls back to the template.yaml ngspice defaults, then env vars):
+          osdi       compiled bsimcmg.osdi path            (env BSIMCMG_OSDI)
+          modelcard  ngspice card file, or an ASAP7 HSPICE .pm card (converted on the fly)
+                                                           (env BSIMCMG_MODELCARD)
+          flavor     which .model to take from a .pm card, e.g. nmos_rvt
+          temp_c, L_nm, nfin, hfin_nm, eot_nm   bias-independent device conditions
+          card_params  other card parameters to replace, e.g. {igcmod: 0}
+        Charges come from the OSDI operating-point variables qg/qd/qs.
+        """
+        cfg = {**self.spec["data"]["sources"]["ngspice"].get("defaults", {}), **options}
+        osdi = cfg.get("osdi") or os.environ.get("BSIMCMG_OSDI")
+        card = cfg.get("modelcard") or os.environ.get("BSIMCMG_MODELCARD")
+        if not osdi or not card:
+            raise ValueError("ngspice source needs the BSIM-CMG OSDI file and a model card: pass "
+                             "options osdi=..., modelcard=... or set BSIMCMG_OSDI / BSIMCMG_MODELCARD")
+        overrides = {**cfg.get("card_params", {}),
+                     **{k: cfg[f"{k}_nm"] * 1e-9 for k in ("hfin", "eot") if cfg.get(f"{k}_nm")}}
+        card_text = Path(card).read_text()
+        if Path(card).suffix.lower() == ".pm":
+            card_text = asap7_to_ngspice(card_text, cfg.get("flavor", "nmos_rvt"), overrides)
+        elif overrides:
+            raise ValueError("card parameter overrides need an ASAP7 .pm card")
         netlist = (self.root / self.spec["data"]["sources"]["ngspice"]["netlist"]).read_text()
         netlist = netlist.format_map({
-            "OSDI": options["osdi"], "MODELCARD": options["modelcard"], "OUTFILE": "{OUTFILE}",
+            "OSDI": osdi, "MODELCARD": card_text, "OUTFILE": "{OUTFILE}",
+            "TEMP": cfg.get("temp_c", 25.0), "L": cfg.get("L_nm", 21.0) * 1e-9,
+            "NFIN": cfg.get("nfin", 3),
             "VG0": vg[0], "VG1": vg[-1], "DVG": vg[1] - vg[0],
             "VD0": vd[0], "VD1": vd[-1], "DVD": vd[1] - vd[0],
         })
