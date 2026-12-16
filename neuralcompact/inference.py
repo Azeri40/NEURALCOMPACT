@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 
 ACTIVATIONS = {"tanh": np.tanh, "softplus": lambda a: np.log1p(np.exp(a)),
-               "silu": lambda a: a / (1 + np.exp(-a))}
+               "silu": lambda a: a / (1 + np.exp(-a)), "relu": lambda a: np.maximum(a, 0.0)}
 
 
 def _as_arrays(layers: list[dict[str, Any]]) -> list[tuple[np.ndarray, np.ndarray]]:

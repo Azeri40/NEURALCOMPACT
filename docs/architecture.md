@@ -88,6 +88,23 @@ seeds. Writes `compare.md` (tables T1 accuracy, T2 physics, T3 figures of merit,
 latency), `compare.json` (every run's numbers) and optionally `curves.png`. Metric
 definitions are in the module docstring.
 
+## HP search and ablation (`neuralcompact/experiments/`)
+
+```
+python -m neuralcompact.experiments.hp_search finfet --space experiments/hp_space.yaml --model pcnn_hard
+python -m neuralcompact.experiments.ablation --plan experiments/ablation_plan.yaml
+```
+
+Both drive ordinary pipeline runs (so they appear in the run store and dashboard) and log
+`results.jsonl` in their output folder, so re-running the same command after a crash or a
+Slurm time limit skips finished work and resumes an interrupted run from `last.pt`.
+- HP search: random search over the plan's space; trial *i* is sampled from its own seed,
+  so trials are fixed in advance. Selection is by validation log-RMSE only; the summary
+  leaves test metrics out.
+- Ablation: A0–A7 from `experiments/ablation_plan.yaml` × seeds, labelled by ID. A changed
+  config (hash) is re-run instead of reusing stale runs. Writes table T5 (with Welch
+  t-test p-value and Cohen's d vs A0) followed by T1–T3 for the same runs.
+
 ## Deployment
 
 See `render.yaml`. The API is one Python web service; the UI is a static site. Training

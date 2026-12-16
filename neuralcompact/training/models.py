@@ -23,7 +23,8 @@ import numpy as np
 import torch
 from torch import nn
 
-ACTIVATIONS = {"tanh": nn.Tanh, "softplus": nn.Softplus, "silu": nn.SiLU}
+# relu is only the ablation negative control (plan A7): its kinked derivative is bad for SPICE
+ACTIVATIONS = {"tanh": nn.Tanh, "softplus": nn.Softplus, "silu": nn.SiLU, "relu": nn.ReLU}
 
 
 class CompactMLP(nn.Module):

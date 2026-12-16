@@ -32,6 +32,7 @@ def _act(name: str, expr: str) -> str:
         "tanh": f"tanh({expr})",
         "softplus": f"ln(1.0 + exp({expr}))",
         "silu": f"({expr}) / (1.0 + exp(-({expr})))",
+        "relu": f"max({expr}, 0.0)",  # ablation negative control only (plan A7)
     }[name]
 
 
