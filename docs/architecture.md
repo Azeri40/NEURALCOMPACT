@@ -75,6 +75,19 @@ generalisation result. `fit`, `physics` and `figures_of_merit` are still compute
 full data set (train + val + test). The run record's `data.split` lists the held-out
 curve values (see `neuralcompact/training/splits.py`).
 
+## Comparing models (plan tables T1–T3)
+
+```
+python -m neuralcompact.benchmark.compare finfet --out experiments/compare --plots
+```
+
+Re-scores every completed run from its `model.json` with one metric script, on the test
+split rebuilt from the run's own config, and refuses runs whose test rows differ. Runs are
+grouped by `model.label` (e.g. ablation IDs) or `model.type`; cells are mean ± std over
+seeds. Writes `compare.md` (tables T1 accuracy, T2 physics, T3 figures of merit, cost and
+latency), `compare.json` (every run's numbers) and optionally `curves.png`. Metric
+definitions are in the module docstring.
+
 ## Deployment
 
 See `render.yaml`. The API is one Python web service; the UI is a static site. Training

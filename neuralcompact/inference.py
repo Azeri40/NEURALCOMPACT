@@ -16,9 +16,15 @@ ACTIVATIONS = {"tanh": np.tanh, "softplus": lambda a: np.log1p(np.exp(a)),
                "silu": lambda a: a / (1 + np.exp(-a))}
 
 
-def _mlp_forward(layers: list[dict[str, Any]], act, h: np.ndarray) -> np.ndarray:
-    for k, layer in enumerate(layers):
-        h = h @ np.asarray(layer["W"]).T + np.asarray(layer["b"])
+def _as_arrays(layers: list[dict[str, Any]]) -> list[tuple[np.ndarray, np.ndarray]]:
+    """JSON lists -> (W^T, b) arrays, once per model instead of on every call."""
+    return [(np.asarray(l["W"], dtype=float).T.copy(), np.asarray(l["b"], dtype=float))
+            for l in layers]
+
+
+def _mlp_forward(layers: list[tuple[np.ndarray, np.ndarray]], act, h: np.ndarray) -> np.ndarray:
+    for k, (Wt, b) in enumerate(layers):
+        h = h @ Wt + b
         if k < len(layers) - 1:
             h = act(h)
     return h
@@ -28,6 +34,7 @@ def _pcnn_predict(params: dict[str, Any]):
     """Forward pass of ``PCNNHard.export_params()``: Ids = Vds * exp(h_sym(a, b))."""
     act = ACTIVATIONS[params["activation"]]
     c = params["current"]
+    layers = _as_arrays(c["layers"])
     aux = numpy_predict(params["aux"]) if params.get("aux") else None
 
     def predict(X: np.ndarray) -> np.ndarray:
@@ -35,9 +42,12 @@ def _pcnn_predict(params: dict[str, Any]):
         vgs, vds = X[:, c["vgs_index"]], X[:, c["vds_index"]]
         a = (vgs - c["v_mean"]) / c["v_std"]
         b = (vgs - vds - c["v_mean"]) / c["v_std"]
-        g = _mlp_forward(c["layers"], act, np.stack([a, b], 1))[:, 0]
-        if c.get("symmetric", True):
-            g = 0.5 * (g + _mlp_forward(c["layers"], act, np.stack([b, a], 1))[:, 0])
+        if c.get("symmetric", True):  # h(a, b) and h(b, a) in one batched pass
+            ab = np.concatenate([np.stack([a, b], 1), np.stack([b, a], 1)])
+            g2 = _mlp_forward(layers, act, ab)[:, 0]
+            g = 0.5 * (g2[:len(X)] + g2[len(X):])
+        else:
+            g = _mlp_forward(layers, act, np.stack([a, b], 1))[:, 0]
         y = np.empty((len(X), params["n_outputs"]))
         y[:, c["output_index"]] = vds * np.exp(g * c["z_std"] + c["z_mean"])
         if aux is not None:
