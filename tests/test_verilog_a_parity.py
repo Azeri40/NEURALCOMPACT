@@ -1,5 +1,7 @@
 """Verilog-A export must compute the same function as the Python model (no torch needed)."""
 
+import itertools
+
 import numpy as np
 import pytest
 
@@ -12,7 +14,7 @@ def _params(n_in, hidden, transforms, activation="tanh", hard_zero=(0,), seed=0)
     rng = np.random.default_rng(seed)
     sizes = [n_in, *hidden, len(transforms)]
     layers = [{"W": rng.normal(0, 1 / np.sqrt(a), (b, a)).tolist(), "b": rng.normal(0, 0.1, b).tolist()}
-              for a, b in zip(sizes[:-1], sizes[1:])]
+              for a, b in itertools.pairwise(sizes)]
     return {"activation": activation, "layers": layers,
             "x_mean": rng.normal(0.3, 0.1, n_in).tolist(), "x_std": rng.uniform(0.2, 0.5, n_in).tolist(),
             "z_mean": rng.normal(0, 1, len(transforms)).tolist(),

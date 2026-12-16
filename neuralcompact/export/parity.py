@@ -19,9 +19,11 @@ import numpy as np
 from neuralcompact.export.verilog_a import to_verilog_a
 from neuralcompact.inference import numpy_predict
 
-_ASSIGN = re.compile(r"^\s*(x\d+|h\d+_\d+|y\d+)\s*=\s*(.+?);\s*(//.*)?$")
+# Any `name = expr;` line: MLP exports use x*/h*/y*, hard-PCNN exports also pc_*, ab*, ba*, ax*.
+_ASSIGN = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*(.+?);\s*(//.*)?$")
 _PROBE = re.compile(r"V\([^)]*\)")
-_FUNCS = {"tanh": np.tanh, "exp": np.exp, "ln": np.log, "sinh": np.sinh}
+_FUNCS = {"tanh": np.tanh, "exp": np.exp, "ln": np.log, "sinh": np.sinh,
+          "max": np.maximum}  # max: ReLU, ablation A7 only
 
 
 def _key(probe: str) -> str:
@@ -29,7 +31,7 @@ def _key(probe: str) -> str:
 
 
 def eval_verilog_a(va_text: str, probes: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
-    """Evaluate the network assignments (x*, h*, y*) of a generated module.
+    """Evaluate every ``name = expr;`` assignment of a generated module, in order.
 
     ``probes`` maps a branch voltage as written in the module, e.g. ``"V(g,s)"``, to its values.
     Returns ``{"y0": ..., "y1": ...}``.
@@ -43,7 +45,7 @@ def eval_verilog_a(va_text: str, probes: dict[str, np.ndarray]) -> dict[str, np.
                 expr = _PROBE.sub(lambda g: f"_p[{_key(g.group(0))!r}]", m.group(2))
                 tree = ast.parse(expr, mode="eval")
                 _check_arithmetic(tree, env)
-                env[m.group(1)] = eval(compile(tree, "<verilog-a>", "eval"), env)  # noqa: S307
+                env[m.group(1)] = eval(compile(tree, "<verilog-a>", "eval"), env)
     return {k: v for k, v in env.items() if re.fullmatch(r"y\d+", k)}
 
 

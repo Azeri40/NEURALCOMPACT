@@ -7,8 +7,8 @@ import pytest
 
 pytest.importorskip("torch")
 
-from neuralcompact.inference import numpy_predict  # noqa: E402
-from neuralcompact.pipeline import run_experiment  # noqa: E402
+from neuralcompact.inference import numpy_predict
+from neuralcompact.pipeline import run_experiment
 
 
 @pytest.fixture(autouse=True)

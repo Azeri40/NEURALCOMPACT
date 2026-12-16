@@ -68,7 +68,7 @@ def spice_convergence(verilog_a: str, testbench: str, timeout: float = 120.0) ->
         cir = Path(tmp) / "tb.cir"
         cir.write_text(testbench.replace("{OSDI}", str(osdi)))
         t0 = time.perf_counter()
-        sim = subprocess.run([ngspice, "-b", str(cir)], capture_output=True, text=True,
+        sim = subprocess.run([ngspice, "-b", str(cir)], capture_output=True, text=True, check=False,
                              timeout=timeout)
         wall = time.perf_counter() - t0
 
