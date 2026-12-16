@@ -44,7 +44,6 @@ TRAIN = [dict(zip(NOMINAL, g)) for g in itertools.product(
 TEST = [{"L_nm": 20.0, "hfin_nm": 35.0, "eot_nm": 0.95}, {"L_nm": 24.0, "hfin_nm": 45.0, "eot_nm": 1.05},
         {"L_nm": 28.0, "hfin_nm": 35.0, "eot_nm": 1.05}, {"L_nm": 32.0, "hfin_nm": 45.0, "eot_nm": 0.95}]
 TEMPS = [0.0, 25.0, 50.0, 75.0, 100.0]
-SOLVER_LADDER = ["abstol=1e-15 gmin=1e-15", "abstol=1e-14 gmin=1e-15", "abstol=1e-13"]
 
 
 def sha256(path: str | Path) -> str:
@@ -77,23 +76,11 @@ def main() -> None:
     vd = vg.copy()
     train, test, temps = (([NOMINAL], TEST[:1], [25.0]) if args.quick else (TRAIN, TEST, TEMPS))
 
-    blocks, geo_ids, splits, fallbacks = [], [], [], []
+    blocks, geo_ids, splits = [], [], []
     for split, geoms in (("train", train), ("test", test)):
         for g, t in itertools.product(geoms, temps):
-            opts = {"osdi": args.osdi, "modelcard": args.modelcard, "flavor": args.flavor,
-                    "nfin": args.nfin, "temp_c": t, "timeout_s": 60.0, **g}
-            # A few cold, long devices make ngspice's Newton solver stall at the tightest
-            # tolerances; fall back to looser ones and record which devices needed it.
-            for spice_opts in SOLVER_LADDER:
-                try:
-                    X, Y = tpl._ngspice(vg, vd, {**opts, "spice_options": spice_opts})
-                    break
-                except subprocess.TimeoutExpired:
-                    print(f"  ngspice stalled with '{spice_opts}', trying the next setting")
-            else:
-                raise RuntimeError(f"ngspice stalled at every setting for {g} at {t} degC")
-            if spice_opts != SOLVER_LADDER[0]:
-                fallbacks.append({**g, "temp_c": t, "spice_options": spice_opts})
+            X, Y = tpl._ngspice(vg, vd, {"osdi": args.osdi, "modelcard": args.modelcard,
+                                         "flavor": args.flavor, "nfin": args.nfin, "temp_c": t, **g})
             if len(X) != len(vg) * len(vd) or not np.isfinite(Y).all():
                 raise RuntimeError(f"incomplete or non-finite sweep for {g} at {t} degC")
             cond = [t, g["L_nm"], args.nfin, g["hfin_nm"], g["eot_nm"]]
@@ -109,11 +96,7 @@ def main() -> None:
     write_csv(full, rows, [("geometry_id", geo_ids), ("split", splits)])
     nominal = ((rows[:, 6] == 25.0) & (rows[:, 7] == NOMINAL["L_nm"])
                & (rows[:, 9] == NOMINAL["hfin_nm"]) & (rows[:, 10] == NOMINAL["eot_nm"]))
-    try:
-        write_csv(HERE / "finfet.csv", rows[nominal, :6])
-    except PermissionError:  # e.g. the file is open in Excel
-        raise SystemExit(f"{HERE / 'finfet.csv'} is locked (open in another program?); close it "
-                         "and rerun. The full dataset was written to " + str(full)) from None
+    write_csv(HERE / "finfet.csv", rows[nominal, :6])
 
     ngspice = os.environ.get("NGSPICE_BIN", "ngspice")
     version = subprocess.run([ngspice, "--version"], check=False, capture_output=True, text=True,
@@ -131,7 +114,6 @@ def main() -> None:
         "ngspice_version": next((ln.strip("* ") for ln in version if "ngspice" in ln), "unknown"),
         "grid": {"vgs": [0.0, 0.8, 0.01], "vds": [0.0, 0.8, 0.01]},
         "temps_c": temps, "nfin": args.nfin,
-        "spice_options": SOLVER_LADDER[0], "solver_fallbacks": fallbacks,
         "geometries": {"train": train, "test": test},
         "rows": len(rows), "nominal_rows": int(nominal.sum()),
         "sha256": {"finfet_bsimcmg.csv.gz": sha256(full), "finfet.csv": sha256(HERE / "finfet.csv")},
