@@ -13,7 +13,25 @@ n-channel FinFET. The network maps **(Vgs, Vds) → (Ids, Qg, Qd, Qs)**.
 ## Physics constraints
 
 - **Zero current at zero bias.** Built into the architecture (`hard_zero_outputs: [ids]`), so
-  Ids(0, 0) = 0 exactly. A penalty is also configured.
+  Ids(0, 0) = 0 exactly. A penalty is also configured. The benchmark also checks
+  Ids(Vgs, Vds = 0) = 0 for every Vgs (`zero_current_at_zero_vds`).
+- **Hard-PCNN (`model.type: pcnn_hard`).** Ids = Vds·exp(h_sym(Vgs, Vgd)) makes
+  Ids(Vgs, 0) = 0, Gummel (source/drain) symmetry and Ids·Vds ≥ 0 exact by construction.
+  Note: the `synthetic` device is *not* source/drain symmetric (its EKV formula is referenced
+  to the source, with n ≠ 1 plus DIBL and CLM terms; about 7 % relative error in the Gummel
+  test), so the symmetry check is not part of the pass/fail benchmark yet. BSIM-CMG is
+  symmetric.
+- **Smoothness penalty and model type.** The `smoothness` penalty (second derivatives) is
+  what keeps the unconstrained `mlp` smooth along Vds; without it the `mlp` fails the
+  benchmark smoothness check. The Hard-PCNN is smooth by construction (tanh, no clamp) and
+  passed that check without the penalty in our synthetic runs, while the penalty cost it
+  accuracy at low Vds and about 4x training time. Recommended Hard-PCNN run:
+
+  ```bash
+  python -m neuralcompact.pipeline finfet --model pcnn_hard --physics-weight smoothness=0
+  ```
+
+  Both are synthetic-data observations; re-check on BSIM-CMG data before quoting them.
 - **Smooth derivatives.** A second-derivative penalty in Vgs and Vds keeps gm and gds smooth,
   which SPICE convergence needs.
 - **Charge conservation.** Penalty on (Qg + Qd + Qs)². *Planned:* make it exact by predicting

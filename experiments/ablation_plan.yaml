@@ -1,0 +1,53 @@
+# Ablation plan (team plan section 13.3). Run with:
+#   python -m neuralcompact.experiments.ablation --plan experiments/ablation_plan.yaml
+# Every row changes one thing relative to the row it builds on; all rows share seeds, data,
+# split and the metric script (neuralcompact/benchmark/compare.py).
+# Physics lead (Tural) confirms the lambdas and the common recipe before the real run.
+
+template: finfet
+seeds: [0, 1, 2, 3, 4]
+reference: A0            # p-value / effect size in T5 are measured against this row
+
+common:
+  training:
+    # The template's smoothness penalty (1e-4) lowered accuracy for both the MLP and the
+    # PCNN on synthetic data without fixing the MLP's Vds ringing, so the ablation runs
+    # without it (see device_templates/finfet/README.md). Remove this line to test with it.
+    physics_weights: {smoothness: 0}
+
+configs:
+  - id: A0
+    question: Reference (unconstrained MLP, M2)
+    model: {type: mlp}
+
+  - id: A1
+    question: Effect of the soft I(Vds=0) penalty alone
+    model: {type: pinn_soft}
+    training:
+      soft_physics: {zero_vds: 0.01, symmetry: 0.0, monotonic: 0.0}
+
+  - id: A2
+    question: Full soft approach (M3)
+    model: {type: pinn_soft}
+    training:
+      soft_physics: {zero_vds: 0.01, symmetry: 0.01, monotonic: 0.01}
+
+  - id: A3
+    question: Hard I(0) by architecture only (no symmetrisation)
+    model: {type: pcnn_hard, pcnn: {symmetric: false}}
+
+  - id: A4
+    question: Full hard approach (M4)
+    model: {type: pcnn_hard}
+
+  - id: A5
+    question: Added effect of derivative (Sobolev) training (M5)
+    model: {type: pcnn_sobolev}
+
+  - id: A6
+    question: Smooth activation choice (SiLU instead of tanh)
+    model: {type: pcnn_hard, activation: silu}
+
+  - id: A7
+    question: Non-smooth activation (ReLU, negative control) on GST and SPICE
+    model: {type: pcnn_hard, activation: relu}

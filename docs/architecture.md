@@ -21,17 +21,27 @@ template.yaml + overrides
       ▼
 load_data(source)  ── synthetic | ngspice (BSIM-CMG) | dataset CSV
       │
-split train/val
+split train/val/test  ── curve holdout for FinFET (training/splits.py); random for RRAM
       │
-train()  ── CompactMLP: standardise → MLP → de-standardise → inverse transform (asinh for currents)
-      │      loss = latent MSE + Σ weight × physics penalty (constraints list in template.yaml)
-      │      hard constraints where possible (hard_zero_outputs → I(0)=0 exactly)
+train()  ── model.type = mlp (default): CompactMLP: standardise → MLP → de-standardise →
+      │                       inverse transform (asinh for currents); hard_zero_outputs → I(0,0)=0
+      │      model.type = pcnn_hard: Ids = Vds·exp(h_sym(Vgs, Vgd)) (training/pcnn.py):
+      │                       Ids(Vgs, 0) = 0, source/drain symmetry and sign hold exactly;
+      │                       other outputs (charges) from an auxiliary CompactMLP
+      │      loss = masked latent MSE + Σ weight × physics penalty (constraints in template.yaml)
+      │      model.type = pinn_soft (M3): MLP + soft I(Vds=0), symmetry, monotonicity penalties
+      │                       on fresh collocation points (training/physics_losses.py)
+      │      model.type = pcnn_sobolev (M5): Hard-PCNN + gm/gds (Sobolev) loss against
+      │                       finite-difference derivatives of the training rows
+      │      model.type = poly_ridge | lgbm: classical baselines M1 (training/baselines.py),
+      │                       log10(Ids) on Vds > 0, no constraints, no torch
       ▼
 export_params() ──▶ numpy_predict()  (the exact function that is benchmarked and exported)
       │
 template.benchmark(predict, data)  ── fit / physics / figures_of_merit (+ template extras)
       │
-to_verilog_a()  ──▶ spice_convergence()  (OpenVAF → OSDI → ngspice testbench; skipped if absent)
+to_verilog_a()  ──▶ spice_convergence()  (OpenVAF → OSDI → ngspice testbench; skipped if absent;
+                                          never for baselines: they are accuracy references only)
       │
 runs/<id>/run.json
 ```
@@ -51,11 +61,49 @@ runs/<id>/run.json
   "physics": [{"check": "...", "passed": bool, "value": float, "tol": float}],
   "figures_of_merit": {"<fom>": {"reference": f, "model": f, "abs_error": f, "rel_error": f}},
   "fit_validation": {"<output>": {"rmse": f, "log_rmse_decades": f, "relative_rmse": f}},
+  "fit_test": {"<output>": {"rmse": f, "log_rmse_decades": f, "relative_rmse": f}},
   "spice": {"status": "passed|failed|skipped", "wall_seconds": f, "newton_iterations": int}
 }
 ```
 
 Templates may add keys (RRAM adds `loop` for plotting).
+
+`fit_validation` is measured on the validation split (used for early stopping and tuning).
+`fit_test` is only present for a curve-holdout split: it is measured on whole held-out
+curves that were never used for training or model selection, so quote it as the
+generalisation result. `fit`, `physics` and `figures_of_merit` are still computed on the
+full data set (train + val + test). The run record's `data.split` lists the held-out
+curve values (see `neuralcompact/training/splits.py`).
+
+## Comparing models (plan tables T1–T3)
+
+```
+python -m neuralcompact.benchmark.compare finfet --out experiments/compare --plots
+```
+
+Re-scores every completed run from its `model.json` with one metric script, on the test
+split rebuilt from the run's own config, and refuses runs whose test rows differ. Runs are
+grouped by `model.label` (e.g. ablation IDs) or `model.type`; cells are mean ± std over
+seeds. Writes `compare.md` (tables T1 accuracy, T2 physics, T3 figures of merit, cost and
+latency), `compare.json` (every run's numbers) and optionally `curves.png`. Metric
+definitions are in the module docstring.
+
+## HP search and ablation (`neuralcompact/experiments/`)
+
+```
+python -m neuralcompact.experiments.hp_search finfet --space experiments/hp_space.yaml --model pcnn_hard
+python -m neuralcompact.experiments.ablation --plan experiments/ablation_plan.yaml
+```
+
+Both drive ordinary pipeline runs (so they appear in the run store and dashboard) and log
+`results.jsonl` in their output folder, so re-running the same command after a crash or a
+Slurm time limit skips finished work and resumes an interrupted run from `last.pt`.
+- HP search: random search over the plan's space; trial *i* is sampled from its own seed,
+  so trials are fixed in advance. Selection is by validation log-RMSE only; the summary
+  leaves test metrics out.
+- Ablation: A0–A7 from `experiments/ablation_plan.yaml` × seeds, labelled by ID. A changed
+  config (hash) is re-run instead of reusing stale runs. Writes table T5 (with Welch
+  t-test p-value and Cohen's d vs A0) followed by T1–T3 for the same runs.
 
 ## Deployment
 

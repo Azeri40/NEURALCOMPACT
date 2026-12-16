@@ -47,7 +47,9 @@ training:
   epochs: 400
   lr: 3.0e-3
   batch_size: 256
-  val_fraction: 0.2
+  # Whole Id-Vds curves (one per Vgs value) go to one split: Vgs index % 7 == 3 -> val,
+  # == 6 -> test, else train. See neuralcompact/training/splits.py.
+  split: {method: curve_holdout, curve_input: vgs, period: 7, val_slot: 3, test_slot: 6}
   seed: 0
   log_every: 50
 
@@ -56,6 +58,7 @@ benchmark:
   vd_lin: 0.05
   vd_sat: 0.8
   i_crit: 1.0e-7            # A, constant-current Vth criterion
+  log_rmse_exclude_zero: vds  # plan 18.1: log-RMSE over Vds > 0 (Ids = 0 exactly at Vds = 0)
   metrics: [ids_log_rmse, charge_rel_rmse, vth_lin, vth_sat, ss, dibl, ion, ioff, ion_ioff,
             zero_current_at_zero_bias, smoothness, charge_conservation, spice_convergence]
 
