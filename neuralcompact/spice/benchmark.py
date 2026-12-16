@@ -61,30 +61,29 @@ def asap7_to_ngspice(pm_text: str, flavor: str = "nmos_rvt", overrides: dict | N
     return f".model {name} bsimcmg_va type={1 if m.group(1).lower() == 'n' else -1}{body}".rstrip()
 
 
-def _ring(stages: int, dev) -> tuple[list[str], str]:
-    lines = [f"vdd vdd 0 {VDD}"]
+def _ring(stages: int, dev, vdd: float = VDD) -> list[str]:
+    lines = [f"vdd vdd 0 {vdd}"]
     for k in range(1, stages + 1):
         prev = stages if k == 1 else k - 1
         lines += [f"rl{k} vdd s{k} {RLOAD}", f"cl{k} s{k} 0 {CLOAD}", dev(k, f"s{k}", f"s{prev}", "0")]
     # Unequal start values so the ring cannot sit at its (unstable) all-equal balance point.
-    lines.append(f".ic v(s1)=0 v(s2)={VDD}")
-    return lines, "tran 1p 10n"
+    lines.append(f".ic v(s1)=0 v(s2)={vdd}")
+    return lines
 
 
-def circuits(dev) -> dict[str, tuple[list[str], str, str]]:
+def circuits(dev, vdd: float = VDD) -> dict[str, tuple[list[str], str, str]]:
     """name -> (netlist lines, analysis command, vectors to write). ``dev(k, d, g, s)`` returns
     the transistor line, so both models get identical circuits."""
-    inv = [f"vdd vdd 0 {VDD}", f"rl vdd out {RLOAD}", f"cl out 0 {CLOAD}", dev(1, "out", "in", "0")]
-    ro11, ro21 = _ring(11, dev), _ring(21, dev)
+    inv = [f"vdd vdd 0 {vdd}", f"rl vdd out {RLOAD}", f"cl out 0 {CLOAD}", dev(1, "out", "in", "0")]
     return {
         "dc_id_vg": (["vd d 0 0.05", "vg g 0 0", dev(1, "d", "g", "0")],
-                     f"dc vg 0 {VDD} 0.005 vd 0.05 {VDD} {VDD - 0.05}", "i(vd)"),
+                     f"dc vg 0 {vdd} 0.005 vd 0.05 {vdd} {vdd - 0.05:g}", "i(vd)"),
         "dc_id_vd": (["vd d 0 0", "vg g 0 0", dev(1, "d", "g", "0")],
-                     f"dc vd 0 {VDD} 0.005 vg 0.3 {VDD} 0.1", "i(vd)"),
-        "inverter_dc": ([*inv, "vin in 0 0"], f"dc vin 0 {VDD} 0.001", "v(out)"),
-        "inverter_tran": ([*inv, f"vin in 0 pulse(0 {VDD} 1n 20p 20p 1n 2n)"], "tran 1p 10n", "v(out)"),
-        "ring_osc_11": (*ro11, "v(s1)"),
-        "ring_osc_21": (*ro21, "v(s1)"),
+                     f"dc vd 0 {vdd} 0.005 vg 0.3 {vdd} 0.1", "i(vd)"),
+        "inverter_dc": ([*inv, "vin in 0 0"], f"dc vin 0 {vdd} 0.001", "v(out)"),
+        "inverter_tran": ([*inv, f"vin in 0 pulse(0 {vdd} 1n 20p 20p 1n 2n)"], "tran 1p 10n", "v(out)"),
+        "ring_osc_11": (_ring(11, dev, vdd), "tran 1p 10n", "v(s1)"),
+        "ring_osc_21": (_ring(21, dev, vdd), "tran 1p 10n", "v(s1)"),
     }
 
 
@@ -117,14 +116,14 @@ def run_once(ngspice: str, text: str, out: Path, timeout: float) -> dict[str, An
             "data": data, "log_tail": log[-800:] if bad else None}
 
 
-def ring_frequency(t: np.ndarray, v: np.ndarray) -> float | None:
+def ring_frequency(t: np.ndarray, v: np.ndarray, vdd: float = VDD) -> float | None:
     """Oscillation frequency from rising VDD/2 crossings in the second half of the run."""
     keep = t >= t[-1] / 2
     t, v = t[keep], v[keep]
-    up = np.where((v[:-1] < VDD / 2) & (v[1:] >= VDD / 2))[0]
+    up = np.where((v[:-1] < vdd / 2) & (v[1:] >= vdd / 2))[0]
     if len(up) < 3:
         return None  # did not oscillate
-    tc = t[up] + (VDD / 2 - v[up]) * (t[up + 1] - t[up]) / (v[up + 1] - v[up])
+    tc = t[up] + (vdd / 2 - v[up]) * (t[up + 1] - t[up]) / (v[up + 1] - v[up])
     return float(1.0 / np.mean(np.diff(tc)))
 
 
@@ -159,6 +158,28 @@ def _summary(name: str, runs: list[dict]) -> dict[str, Any]:
     return s
 
 
+def stress_scenarios(n: int, seed: int = 0) -> list[dict[str, Any]]:
+    """Randomised transient runs (plan: stress set): supply, time step, start state, tolerance.
+    Seeded, so both models and every rerun get the same list."""
+    rng = np.random.default_rng(seed)
+    out = []
+    for i in range(n):
+        vdd = round(float(rng.uniform(0.5, 0.9)), 3)
+        out.append({"id": i, "circuit": str(rng.choice(["inverter_tran", "ring_osc_11"])),
+                    "vdd": vdd, "tstep": str(rng.choice(["0.5p", "1p", "2p", "5p"])),
+                    "reltol": float(rng.choice([1e-3, 1e-4])),
+                    "ic": [round(float(x), 3) for x in rng.uniform(0, vdd, 2)]})
+    return out
+
+
+def stress_netlist_parts(sc: dict[str, Any], dev) -> tuple[list[str], str, str]:
+    body, _, vecs = circuits(dev, sc["vdd"])[sc["circuit"]]
+    a, b = sc["ic"]
+    ic = f".ic v(s1)={a} v(s2)={b}" if sc["circuit"].startswith("ring") else f".ic v(out)={a}"
+    body = [x for x in body if not x.startswith(".ic")] + [ic, f".option reltol={sc['reltol']:g}"]
+    return body, f"tran {sc['tstep']} 10n", vecs
+
+
 def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -166,6 +187,7 @@ def _sha(p: Path) -> str:
 def main(argv: list[str] | None = None) -> dict[str, Any]:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--run", required=True, type=Path, help="runs/<run_id> with model.va")
+    ap.add_argument("--va", type=Path, default=None, help="Verilog-A file (default <run>/model.va)")
     ap.add_argument("--bsimcmg-osdi", type=Path, default=os.environ.get("BSIMCMG_OSDI"))
     ap.add_argument("--card", type=Path, default=os.environ.get("BSIMCMG_MODELCARD"),
                     help="ASAP7 HSPICE .pm card")
@@ -173,6 +195,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     ap.add_argument("--L", default="21n")
     ap.add_argument("--nfin", type=int, default=3)
     ap.add_argument("--repeats", type=int, default=10)
+    ap.add_argument("--scenarios", type=int, default=50, help="stress-set size (0 = skip)")
+    ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--timeout", type=float, default=300.0)
     ap.add_argument("--out", type=Path, default=None, help="default runs/spice-bench-<time>")
     a = ap.parse_args(argv)
@@ -182,7 +206,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     if not openvaf or not ngspice:
         raise SystemExit("ngspice and OpenVAF must be on PATH (or NGSPICE_BIN / OPENVAF_BIN)")
 
-    va = a.run / "model.va"
+    va = a.va or a.run / "model.va"
     va_text = va.read_text()
     t0 = time.perf_counter()
     nn_osdi, log = compile_osdi(va_text, openvaf)
@@ -210,6 +234,22 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
                 print(f"{cname:15s} {mname:8s} {results[cname][mname]['converged']:>6s} "
                       f"{results[cname][mname]['analysis_s']}", flush=True)
 
+        scenarios = stress_scenarios(a.scenarios, a.seed)
+        stress: dict[str, Any] = {"seed": a.seed, "scenarios": scenarios}
+        for mname, (mlines, dev) in models.items():
+            outcome = []
+            for sc in scenarios:
+                out = Path(tmp) / f"{mname}_stress{sc['id']}.txt"
+                r = run_once(ngspice, netlist(mlines, *stress_netlist_parts(sc, dev), out), out,
+                             a.timeout)
+                outcome.append({"id": sc["id"], "converged": r["converged"],
+                                "analysis_s": r.get("analysis_s"), "log_tail": r.get("log_tail")})
+            ok = sum(o["converged"] for o in outcome)
+            stress[mname] = {"converged": f"{ok}/{len(outcome)}",
+                             "convergence_rate": ok / len(outcome) if outcome else None,
+                             "runs": outcome}
+            print(f"stress          {mname:8s} {ok}/{len(outcome)}", flush=True)
+
     for r in results.values():  # ratio of measured medians, > 1 means the neural model is faster
         nn, bs = (r[m]["analysis_s"] for m in ("neural", "bsimcmg"))
         r["bsimcmg_over_neural_analysis_time"] = bs["median"] / nn["median"] if nn and bs and nn["median"] else None
@@ -231,6 +271,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         "vdd": VDD, "load": {"R": RLOAD, "C": CLOAD}, "repeats": a.repeats,
         "spice_options": "ngspice defaults (no .option line), identical for both models",
         "circuits": results,
+        "stress": stress,
     }
     out_dir = a.out or Path("runs") / f"spice-bench-{datetime.now():%Y%m%d-%H%M%S}"
     out_dir.mkdir(parents=True, exist_ok=True)
