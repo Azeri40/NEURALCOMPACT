@@ -19,9 +19,15 @@ data:
     ngspice:
       description: BSIM-CMG DC sweep via ngspice + OSDI (compile the CMC Verilog-A with OpenVAF).
       netlist: netlists/bsimcmg_sweep.cir
+      # osdi / modelcard paths come from options or env BSIMCMG_OSDI / BSIMCMG_MODELCARD.
+      # A .pm modelcard is the ASAP7 HSPICE card (asap7_pdk_r1p7 models/hspice/7nm_TT_160803.pm).
+      # igcmod=0 turns off gate tunnelling so Ids is the channel current (exactly 0 at Vds=0).
+      # Tight solver tolerances: the ngspice defaults distort pA-level subthreshold currents.
+      defaults: {flavor: nmos_rvt, temp_c: 25.0, L_nm: 21.0, nfin: 3, card_params: {igcmod: 0},
+                 spice_options: "abstol=1e-15 gmin=1e-15"}
     dataset:
-      description: CSV with columns vgs,vds,ids,qg,qd,qs (SI units).
-      path: data/finfet.csv
+      description: CSV with columns vgs,vds,ids,qg,qd,qs (SI units); extra columns allowed.
+      path: data/finfet.csv       # build with data/make_bsimcmg_dataset.py
   sweep:
     vgs: [-0.2, 0.9, 111]     # start, stop, points
     vds: [0.0, 0.8, 17]
@@ -41,7 +47,9 @@ training:
   epochs: 400
   lr: 3.0e-3
   batch_size: 256
-  val_fraction: 0.2
+  # Whole Id-Vds curves (one per Vgs value) go to one split: Vgs index % 7 == 3 -> val,
+  # == 6 -> test, else train. See neuralcompact/training/splits.py.
+  split: {method: curve_holdout, curve_input: vgs, period: 7, val_slot: 3, test_slot: 6}
   seed: 0
   log_every: 50
 
@@ -50,6 +58,7 @@ benchmark:
   vd_lin: 0.05
   vd_sat: 0.8
   i_crit: 1.0e-7            # A, constant-current Vth criterion
+  log_rmse_exclude_zero: vds  # plan 18.1: log-RMSE over Vds > 0 (Ids = 0 exactly at Vds = 0)
   metrics: [ids_log_rmse, charge_rel_rmse, vth_lin, vth_sat, ss, dibl, ion, ioff, ion_ioff,
             zero_current_at_zero_bias, smoothness, charge_conservation, spice_convergence]
 

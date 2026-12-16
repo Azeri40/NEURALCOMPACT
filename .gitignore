@@ -58,3 +58,6 @@ hf_cache/
 /backup/
 /backups/
 backup_log.csv
+
+# Generated reference data (rebuild with device_templates/finfet/data/make_bsimcmg_dataset.py)
+device_templates/finfet/data/finfet.csv

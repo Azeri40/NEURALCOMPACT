@@ -1,0 +1,17 @@
+# HP random search space (team plan 8.3 step 7). Run with:
+#   python -m neuralcompact.experiments.hp_search finfet --space experiments/hp_space.yaml
+# Selection uses the validation log-RMSE only; see neuralcompact/experiments/hp_search.py.
+
+model_type: pcnn_hard       # override per run with --model pinn_soft / pcnn_sobolev / mlp
+trials: 30
+sampler_seed: 0
+
+width: [32, 64, 128]
+depth: [2, 3, 4]
+lr: [3.0e-4, 3.0e-3]        # log-uniform
+activation: [tanh, silu]
+soft_lambda: [1.0e-3, 1.0e-1]     # pinn_soft only (all three penalties)
+sobolev_weight: [1.0e-3, 1.0e-1]  # pcnn_sobolev only
+
+training:
+  physics_weights: {smoothness: 0}
