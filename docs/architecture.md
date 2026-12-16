@@ -29,6 +29,10 @@ train()  ── model.type = mlp (default): CompactMLP: standardise → MLP → 
       │                       Ids(Vgs, 0) = 0, source/drain symmetry and sign hold exactly;
       │                       other outputs (charges) from an auxiliary CompactMLP
       │      loss = masked latent MSE + Σ weight × physics penalty (constraints in template.yaml)
+      │      model.type = pinn_soft (M3): MLP + soft I(Vds=0), symmetry, monotonicity penalties
+      │                       on fresh collocation points (training/physics_losses.py)
+      │      model.type = pcnn_sobolev (M5): Hard-PCNN + gm/gds (Sobolev) loss against
+      │                       finite-difference derivatives of the training rows
       │      model.type = poly_ridge | lgbm: classical baselines M1 (training/baselines.py),
       │                       log10(Ids) on Vds > 0, no constraints, no torch
       ▼

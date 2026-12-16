@@ -17,6 +17,9 @@ Recipe (team plan section 13.2; every item is a ``training`` config key, see ``t
   uninterrupted run).
 * Optional on-region term (plan: alpha * L_lin) so the log-domain loss does not neglect the
   absolute error of large currents.
+* Model types (plan 13.2): ``mlp`` (M2), ``pinn_soft`` (M3 = MLP + soft physics penalties on
+  collocation points), ``pcnn_hard`` (M4), ``pcnn_sobolev`` (M5 = M4 + gm/gds loss). The
+  M3/M5 losses live in ``physics_losses.py``.
 """
 
 from __future__ import annotations
@@ -40,18 +43,21 @@ from neuralcompact.templates.base import DeviceData, DeviceTemplate
 
 from .models import CompactMLP
 from .pcnn import PCNNHard
+from .physics_losses import DEFAULT_SOBOLEV, DEFAULT_SOFT, Sobolev, SoftPhysics
 
-MODEL_TYPES = ("mlp", "pcnn_hard")
+MODEL_TYPES = ("mlp", "pinn_soft", "pcnn_hard", "pcnn_sobolev")
+MLP_TYPES = ("mlp", "pinn_soft")          # same network; pinn_soft adds the soft penalties
+PCNN_TYPES = ("pcnn_hard", "pcnn_sobolev")  # same network; pcnn_sobolev adds L_sob
 
 # Config keys that control *this* session only; changing them does not block a resume.
 SESSION_KEYS = ("stop_at_epoch", "max_minutes")
 
 
 def build_model(template: DeviceTemplate, model_cfg: dict[str, Any]) -> CompactMLP | PCNNHard:
-    """``model_cfg["type"]`` picks the architecture: ``mlp`` (default) or ``pcnn_hard``."""
+    """``model_cfg["type"]`` picks the architecture: an MLP or the Hard-PCNN (see MODEL_TYPES)."""
     kind = model_cfg.get("type", "mlp")
     outputs = template.outputs
-    if kind == "pcnn_hard":
+    if kind in PCNN_TYPES:
         pc = model_cfg.get("pcnn", {})
         return PCNNHard(
             template.inputs, outputs, hidden=list(model_cfg.get("hidden", [64, 64])),
@@ -61,7 +67,7 @@ def build_model(template: DeviceTemplate, model_cfg: dict[str, Any]) -> CompactM
             aux_transforms=model_cfg.get("output_transforms", {}),
             asinh_floor_rel=float(model_cfg.get("asinh_floor_rel", 1e-9)),
         ).double()
-    if kind != "mlp":
+    if kind not in MLP_TYPES:
         raise ValueError(f"unknown model type '{kind}' (choose from {MODEL_TYPES})")
     transforms = [model_cfg.get("output_transforms", {}).get(o, "linear") for o in outputs]
     hard_zero = [outputs.index(o) for o in model_cfg.get("hard_zero_outputs", [])]
@@ -185,6 +191,11 @@ def train(template: DeviceTemplate, train_data: DeviceData, val_data: DeviceData
     on_region                     none       {weight, output, threshold_rel}: alpha*L_lin
     physics_weights               {}         override template penalty weights (0 = off)
     penalty_points                none       penalties on a random subset of this size
+    soft_physics                  M3 only    {zero_vds, symmetry, monotonic, points, start,
+                                             ramp}: M3 lambdas (0 = off), collocation
+                                             points/step, warm start like sobolev
+    sobolev                       M5 only    {weight, eps_rel, start, ramp}: beta * L_sob
+                                             (gm/gds loss), on after start*epochs
     max_minutes / stop_at_epoch   none       stop safely (saves ``last.pt``) and return
     seed                          0
     ============================  =========  ==============================================
@@ -229,6 +240,33 @@ def train(template: DeviceTemplate, train_data: DeviceData, val_data: DeviceData
     penalties = active_penalties(template, train_cfg.get("physics_weights"))
     penalty_points = train_cfg.get("penalty_points")
     penalty_points = int(penalty_points) if penalty_points else None
+
+    # M3 soft-PINN penalties and M5 Sobolev loss (defaults switch on with the model type)
+    kind = model_cfg.get("type", "mlp")
+    pc = model_cfg.get("pcnn", {})
+    current, vgs, vds = (pc.get("current_output", "ids"), pc.get("vgs", "vgs"),
+                         pc.get("vds", "vds"))
+    soft_cfg = train_cfg.get("soft_physics", DEFAULT_SOFT if kind == "pinn_soft" else None)
+    sob_cfg = train_cfg.get("sobolev", DEFAULT_SOBOLEV if kind == "pcnn_sobolev" else None)
+    for what, cfg_ in (("soft_physics", soft_cfg), ("sobolev", sob_cfg)):
+        if cfg_ is not None and not {current, vgs, vds} <= set(template.inputs + template.outputs):
+            raise ValueError(f"{what} needs a transistor template with {vgs}, {vds} -> {current}")
+    soft = None
+    if soft_cfg is not None:
+        if kind not in MLP_TYPES:
+            raise ValueError("soft_physics is for the MLP (pinn_soft); the PCNN has it built in")
+        soft = SoftPhysics(soft_cfg, train_data.X, template.outputs.index(current),
+                           template.inputs.index(vgs), template.inputs.index(vds))
+        soft = soft if soft.active else None
+    sob = Sobolev(sob_cfg, train_data, current, vgs, vds) if sob_cfg is not None else None
+    sob = sob if sob is not None and sob.weight > 0 else None
+    # With Sobolev / soft physics on, only epochs where they are active may become "best";
+    # otherwise the restored weights could come from the data-only warm-up (M5 would silently
+    # be M4, M3 would be M2).
+    schedules = ([lambda e: sob.weight_at(e, epochs)] if sob is not None else []) + \
+        ([lambda e: soft.factor_at(e, epochs)] if soft is not None else [])
+    best_from = max((next((e for e in range(epochs) if f(e) > 0), epochs) for f in schedules),
+                    default=0)
 
     # On-region term: L_lin = mean over {|I| > thr * I_max} of ((I_pred - I) / I_max)^2
     on_cfg = train_cfg.get("on_region") or {}
@@ -299,6 +337,12 @@ def train(template: DeviceTemplate, train_data: DeviceData, val_data: DeviceData
                         xp = xb[torch.randperm(len(xb))[:penalty_points]]  # collocation subset
                     for fn, cfg in penalties:
                         loss = loss + float(cfg["weight"]) * fn(model.scaled, xp, cfg, ctx)
+                soft_f = soft.factor_at(epoch, epochs) if soft is not None else 0.0
+                if soft_f > 0:
+                    loss = loss + soft_f * soft(model)
+                beta = sob.weight_at(epoch, epochs) if sob is not None else 0.0
+                if beta > 0:
+                    loss = loss + beta * sob.loss(model, xb, idx)
                 opt.zero_grad()
                 loss.backward()
                 opt.step()
@@ -309,12 +353,13 @@ def train(template: DeviceTemplate, train_data: DeviceData, val_data: DeviceData
                     val = float(masked_mse(model.latent(Xv), Zv, Mv))
                 history.append({"epoch": epoch, "train_loss": float(loss.detach()),
                                 "val_latent_mse": val, "lr": lr_at(epoch, train_cfg)})
-                if val < best["val"]:
+                if epoch >= best_from and val < best["val"]:
                     best = {"val": val, "epoch": epoch,
                             "state": {k: v.detach().clone()
                                       for k, v in model.state_dict().items()}}
                     save_best()
-                elif patience is not None and epoch - best["epoch"] >= patience:
+                elif (patience is not None and epoch >= best_from
+                      and epoch - max(best["epoch"], best_from) >= patience):
                     stopped_early = True
 
             elapsed = elapsed_before + time.perf_counter() - t0

@@ -138,7 +138,8 @@ def main() -> None:
     ap.add_argument("--epochs", type=int, default=None)
     ap.add_argument("--hidden", type=int, nargs="+", default=None)
     ap.add_argument("--model", dest="model_type", default=None,
-                    help="model type: mlp (template default), pcnn_hard, poly_ridge or lgbm")
+                    help="model type: mlp (template default), pinn_soft, pcnn_hard, pcnn_sobolev, "
+                         "poly_ridge or lgbm")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--physics-weight", action="append", default=[], metavar="TYPE=W",
                     help="override a template penalty weight, e.g. smoothness=0 (repeatable)")
