@@ -29,12 +29,15 @@ train()  ── model.type = mlp (default): CompactMLP: standardise → MLP → 
       │                       Ids(Vgs, 0) = 0, source/drain symmetry and sign hold exactly;
       │                       other outputs (charges) from an auxiliary CompactMLP
       │      loss = masked latent MSE + Σ weight × physics penalty (constraints in template.yaml)
+      │      model.type = poly_ridge | lgbm: classical baselines M1 (training/baselines.py),
+      │                       log10(Ids) on Vds > 0, no constraints, no torch
       ▼
 export_params() ──▶ numpy_predict()  (the exact function that is benchmarked and exported)
       │
 template.benchmark(predict, data)  ── fit / physics / figures_of_merit (+ template extras)
       │
-to_verilog_a()  ──▶ spice_convergence()  (OpenVAF → OSDI → ngspice testbench; skipped if absent)
+to_verilog_a()  ──▶ spice_convergence()  (OpenVAF → OSDI → ngspice testbench; skipped if absent;
+                                          never for baselines: they are accuracy references only)
       │
 runs/<id>/run.json
 ```

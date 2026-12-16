@@ -1,4 +1,7 @@
-"""Torch-free inference over ``CompactMLP.export_params()`` / ``PCNNHard.export_params()`` dicts.
+"""Torch-free inference over exported model params.
+
+Handles ``CompactMLP.export_params()``, ``PCNNHard.export_params()`` and the classical
+baselines (``poly_ridge``: numpy only; ``lgbm``: needs the lightgbm package).
 
 The web API uses this to serve stored models without installing PyTorch.
 """
@@ -49,6 +52,10 @@ def numpy_predict(params: dict[str, Any]):
     """Pure-numpy forward pass from exported params (used by the API without torch)."""
     if params.get("type") == "pcnn_hard":
         return _pcnn_predict(params)
+    if params.get("type") in ("poly_ridge", "lgbm"):
+        from neuralcompact.training.baselines import baseline_predict
+
+        return baseline_predict(params)
     act = ACTIVATIONS[params["activation"]]
     layers = [(np.asarray(l["W"]), np.asarray(l["b"])) for l in params["layers"]]
     xm, xs = np.asarray(params["x_mean"]), np.asarray(params["x_std"])

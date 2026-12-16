@@ -16,6 +16,8 @@ dependencies = [
 [project.optional-dependencies]
 # Neural model training (PyTorch). Heavy: not needed for the web API in demo mode.
 train = ["torch>=2.3"]
+# Classical baselines M1a Polynomial Ridge / M1b LightGBM (fitting only; Poly Ridge predicts with numpy).
+baselines = ["scikit-learn>=1.4", "lightgbm>=4.3"]
 # Web API + LLM agent
 api = [
     "fastapi>=0.115",
