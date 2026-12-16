@@ -7,8 +7,8 @@ import pytest
 
 pytest.importorskip("torch")
 
-from neuralcompact.inference import numpy_predict  # noqa: E402
-from neuralcompact.pipeline import run_experiment  # noqa: E402
+from neuralcompact.inference import numpy_predict
+from neuralcompact.pipeline import run_experiment
 
 
 @pytest.fixture(autouse=True)
@@ -22,6 +22,7 @@ def test_finfet_pipeline_logs_a_complete_run(tmp_path):
     assert {"fit", "physics", "figures_of_merit", "fit_validation"} <= set(rec["metrics"])
     run_dir = tmp_path / rec["id"]
     assert (run_dir / "model.va").read_text().startswith("// Generated")
+    assert rec["metrics"]["verilog_a_parity"]["passed"], rec["metrics"]["verilog_a_parity"]
 
     # Exported params reproduce I(0, 0) = 0 exactly (hard constraint)
     params = json.loads((run_dir / "model.json").read_text())
