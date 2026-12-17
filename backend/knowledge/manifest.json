@@ -1,0 +1,101 @@
+{
+  "_comment": "Describes the files in materials/ (which is never modified). Devices, units and plots come from the files themselves: column names, notebook text and recorded notebook outputs. Units marked null are not stated in the source. Add an entry when new materials arrive; unknown files are still indexed generically.",
+  "devices": {
+    "finfet": { "name": "FinFET", "kind": "Logic transistor", "keywords": ["finfet", "fin-fet", "bsim-cmg"] },
+    "rram": { "name": "RRAM", "kind": "Non-volatile memory", "keywords": ["rram", "reram", "resistive", "pirnn", "filament", "memristor"] },
+    "gaa_fet": { "name": "GAA-FET", "kind": "Logic transistor", "keywords": ["gaa", "gate-all-around", "nanowire", "nanosheet", "pimlp_gaa"] },
+    "tft": { "name": "Oxide TFT", "kind": "Thin-film transistor", "keywords": ["tft", "thin-film", "thin film", "pimlp_tft", "pytft"] },
+    "feram": { "name": "FeRAM", "kind": "Ferroelectric memory", "keywords": ["feram", "ferroelectric", "hfo2", "hfo₂", "pigru", "polarization"] },
+    "mtj": { "name": "STT-MRAM MTJ", "kind": "Magnetic memory", "keywords": ["mtj", "stt-mram", "mram", "magnetic tunnel", "llgs", "neural ode", "normalizing flow"] },
+    "gan_pa": { "name": "GaN RF PA", "kind": "RF power amplifier", "keywords": ["gan", "power amplifier", "rf pa", "dpa", "apa", "doherty", "dpd", "am-am"] }
+  },
+  "files": {
+    "reram_iv_data(1)(1).csv": {
+      "device": "rram",
+      "title": "ReRAM bipolar I–V hysteresis",
+      "units": { "I": "A", "V": "V", "W": "m" },
+      "notes": "Three device widths W = 5, 10, 15 nm (stored in metres). Rows are in sweep order.",
+      "plots": [
+        { "id": "iv", "title": "I–V hysteresis", "x": "V", "y": "I", "abs_y": true, "log_y": true, "series_by": "W", "sort_x": false }
+      ]
+    },
+    "gaa_fet_tcad_data.csv": {
+      "device": "gaa_fet",
+      "title": "3D TCAD GAA FET I–V",
+      "units": { "lg_nm": "nm", "r_nw_nm": "nm", "tox_nm": "nm", "Vgs": "V", "Vds": "V", "Ids": "A", "device_id": null },
+      "group_by": ["lg_nm", "r_nw_nm", "tox_nm"],
+      "plots": [
+        { "id": "transfer", "title": "Transfer (Ids–Vgs)", "x": "Vgs", "y": "Ids", "log_y": true, "abs_y": true, "series_by": "Vds" },
+        { "id": "output", "title": "Output (Ids–Vds)", "x": "Vds", "y": "Ids", "series_by": "Vgs" }
+      ]
+    },
+    "tft_iv_data.csv": {
+      "device": "tft",
+      "title": "Oxide TFT measured I–V",
+      "units": { "Vgs": "V", "Vds": "V", "Ids": "A", "W_um": "µm", "L_um": "µm", "tox_nm": "nm", "eps_r": null, "die": null, "sweep_type": null },
+      "group_by": ["die", "L_um"],
+      "plots": [
+        { "id": "transfer", "title": "Transfer (|Ids|–Vgs)", "filter": { "sweep_type": "transfer" }, "x": "Vgs", "y": "Ids", "abs_y": true, "log_y": true, "series_by": "Vds" },
+        { "id": "output", "title": "Output (Ids–Vds)", "filter": { "sweep_type": "output" }, "x": "Vds", "y": "Ids", "series_by": "Vgs" }
+      ]
+    },
+    "feram_hfo2_freq_data.csv": {
+      "device": "feram",
+      "title": "HfO₂ MFM FeRAM, frequency sweeps",
+      "units": { "time_s": "s", "V": "V", "I": "A", "P_uC_cm2": "µC/cm²", "freq_Hz": "Hz", "thickness_m": "m", "area_m2": "m²" },
+      "plots": [
+        { "id": "pv", "title": "P–V loops", "x": "V", "y": "P_uC_cm2", "series_by": "freq_Hz", "sort_x": false },
+        { "id": "iv", "title": "Switching current", "x": "V", "y": "I", "series_by": "freq_Hz", "sort_x": false }
+      ]
+    },
+    "feram_hfo2_temp_data.csv": {
+      "device": "feram",
+      "title": "HfO₂ MFM FeRAM, temperature sweeps",
+      "units": { "time_s": "s", "V": "V", "I": "A", "P_uC_cm2": "µC/cm²", "temp_C": "°C", "freq_Hz": "Hz", "thickness_m": "m", "area_m2": "m²" },
+      "plots": [
+        { "id": "pv", "title": "P–V loops", "x": "V", "y": "P_uC_cm2", "series_by": "temp_C", "sort_x": false }
+      ]
+    },
+    "mtj_llgs_trajectories.csv": {
+      "device": "mtj",
+      "title": "p-MTJ sLLGS magnetization trajectories",
+      "units": { "D_nm": "nm", "T_K": "K", "Ic0_uA": "µA", "I_ratio": "I/Ic0", "I_uA": "µA", "t_ns": "ns", "mx": null, "my": null, "mz": null, "R_ohm": "Ω" },
+      "group_by": ["D_nm", "T_K"],
+      "plots": [
+        { "id": "mz", "title": "mz(t)", "x": "t_ns", "y": "mz", "series_by": "I_ratio", "sort_x": false },
+        { "id": "r", "title": "R(t)", "x": "t_ns", "y": "R_ohm", "series_by": "I_ratio", "sort_x": false }
+      ]
+    },
+    "mtj_stochastic_switching.csv": {
+      "device": "mtj",
+      "title": "p-MTJ stochastic switching times",
+      "units": { "D_nm": "nm", "T_K": "K", "Delta": null, "Ic0_uA": "µA", "I_ratio": "I/Ic0", "I_uA": "µA", "trial": null, "t_sw_ns": "ns", "switched": null },
+      "group_by": ["D_nm", "T_K"],
+      "plots": [
+        { "id": "cdf", "title": "Switching-time CDF", "transform": "ecdf", "x": "t_sw_ns", "filter": { "switched": "1" }, "series_by": "I_ratio" }
+      ]
+    },
+    "gan_rf_pa_data.csv": {
+      "device": "gan_pa",
+      "title": "GaN RF PA baseband I/Q",
+      "units": { "pa_device": null, "split": null, "sample_idx": null, "I_in": null, "Q_in": null, "I_out": null, "Q_out": null },
+      "notes": "I/Q samples; the file does not state their units or scaling.",
+      "group_by": ["pa_device"],
+      "plots": [
+        { "id": "amam", "title": "AM–AM (|out| vs |in|)", "transform": "magnitude", "x": ["I_in", "Q_in"], "y": ["I_out", "Q_out"], "filter": { "split": "test" }, "scatter": true }
+      ]
+    },
+    "APA_200MHz.npz.zip": { "device": "gan_pa", "title": "APA 200 MHz I/Q arrays (NumPy)" },
+    "APA_200MHz_b.npz.zip": { "device": "gan_pa", "title": "APA 200 MHz (b) I/Q arrays (NumPy)" },
+    "DPA_200MHz.npz.zip": { "device": "gan_pa", "title": "DPA 200 MHz I/Q arrays (NumPy)" },
+    "PiRNN_final.ipynb": { "device": "rram", "title": "PiRNN for ReRAM I–V modeling & transfer learning" },
+    "PiMLP_GAA.ipynb": { "device": "gaa_fet", "title": "PiMLP_GAA for 3D TCAD GAA FET" },
+    "PiMLP_TFT.ipynb": { "device": "tft", "title": "PiMLP for oxide TFT" },
+    "PiGRU_FeRAM.ipynb": { "device": "feram", "title": "PiGRU for HfO₂ FeRAM" },
+    "MTJ_NeuralODE_NormFlow.ipynb": { "device": "mtj", "title": "Spherical Neural ODE & normalizing flow for p-MTJ" },
+    "WhatsApp Image 2026-12-16 at 10.36.09.jpeg": { "device": "rram", "title": "PiRNN ReRAM results figure (screenshot)" },
+    "GAA-FET.jpeg": { "device": "gaa_fet", "title": "PiMLP_GAA results figure (screenshot)" },
+    "feram.jpeg": { "device": "feram", "title": "PiGRU FeRAM results figure (screenshot)" },
+    "thin film transistor.jpeg": { "device": "tft", "title": "PiMLP TFT results figure (screenshot)" }
+  }
+}

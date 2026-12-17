@@ -8,6 +8,8 @@ Can a neural model reproduce a transistor’s current and charge curves while re
 
 [One-page plan (AZ)](output/pdf/CompactAI-Team17.pdf) · [Milestones](docs/plan.md) · [Team roles](CONTRIBUTING.md) · [Architecture](docs/architecture.md)
 
+**CompactAI full-stack app** (React site, Spring Boot API, Python bridge, Fizi AI, Vercel + Cloudflare Tunnel): [docs/ali/compactai-fullstack.md](docs/ali/compactai-fullstack.md)
+
 ## Run locally
 
 From the repository root with Python 3.11 or newer, run the core tests.

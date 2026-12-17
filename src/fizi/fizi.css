@@ -1,0 +1,277 @@
+/*
+ * Fizi-only styles. Every rule is scoped to a fizi-* / prose-fizi class so nothing here
+ * touches the rest of the application. Imported only by Fizi components.
+ * Fizi accent: #C5F432 / #A8E000 on the app's white surfaces.
+ */
+
+/* Small square icon button used inside the chat UI */
+.fizi-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  color: #6b6b6b;
+  transition: background-color 0.15s, color 0.15s;
+}
+.fizi-icon:hover {
+  background: #f1f1ec;
+  color: #171717;
+}
+.fizi-icon:disabled {
+  opacity: 0.4;
+}
+
+/* ---------- Markdown in answers ---------- */
+.prose-fizi {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: #171717;
+}
+.prose-fizi > * + * {
+  margin-top: 0.75em;
+}
+.prose-fizi h1,
+.prose-fizi h2,
+.prose-fizi h3 {
+  margin-top: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.prose-fizi h1 {
+  font-size: 1.125rem;
+}
+.prose-fizi h2 {
+  font-size: 1rem;
+}
+.prose-fizi h3 {
+  font-size: 15px;
+}
+.prose-fizi ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.prose-fizi ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.prose-fizi li + li {
+  margin-top: 0.25em;
+}
+.prose-fizi li::marker {
+  color: #9a9a94;
+}
+.prose-fizi a {
+  color: #171717;
+  text-decoration: underline;
+  text-decoration-color: #a8e000;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+.prose-fizi strong {
+  font-weight: 650;
+}
+.prose-fizi :not(pre) > code {
+  border: 1px solid #e7e7e1;
+  background: #f6f6f1;
+  border-radius: 0.375rem;
+  padding: 0.1rem 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.prose-fizi pre {
+  overflow-x: auto;
+  border: 1px solid #e7e7e1;
+  background: #f8f8f4;
+  border-radius: 0.75rem;
+  padding: 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.prose-fizi blockquote {
+  border-left: 2px solid #c5f432;
+  padding-left: 0.75rem;
+  color: #6b6b6b;
+}
+.prose-fizi table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.prose-fizi th,
+.prose-fizi td {
+  border: 1px solid #e7e7e1;
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+}
+.prose-fizi th {
+  background: #f6f6f1;
+  font-weight: 600;
+}
+.prose-fizi hr {
+  border-color: #e7e7e1;
+}
+.prose-fizi .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+.prose-fizi .hljs-keyword,
+.prose-fizi .hljs-built_in,
+.prose-fizi .hljs-selector-tag {
+  color: #4d7c0f;
+}
+.prose-fizi .hljs-string,
+.prose-fizi .hljs-attr,
+.prose-fizi .hljs-template-tag {
+  color: #a16207;
+}
+.prose-fizi .hljs-number,
+.prose-fizi .hljs-literal {
+  color: #0369a1;
+}
+.prose-fizi .hljs-comment,
+.prose-fizi .hljs-quote {
+  color: #8a8a84;
+  font-style: italic;
+}
+.prose-fizi .hljs-title,
+.prose-fizi .hljs-section {
+  color: #1d4ed8;
+}
+.prose-fizi .hljs-type,
+.prose-fizi .hljs-meta {
+  color: #7e22ce;
+}
+
+/* ---------- Mascot animation ---------- */
+@keyframes fizi-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes fizi-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.012, 0.988);
+  }
+}
+@keyframes fizi-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: scaleX(0.86);
+    opacity: 0.13;
+  }
+}
+@keyframes fizi-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fizi-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes fizi-bounce {
+  0%,
+  100% {
+    transform: scale(1, 1) translateY(0);
+  }
+  30% {
+    transform: scale(1.12, 0.88) translateY(3px);
+  }
+  55% {
+    transform: scale(0.94, 1.08) translateY(-8px);
+  }
+  80% {
+    transform: scale(1.03, 0.97) translateY(0);
+  }
+}
+@keyframes fizi-star {
+  0% {
+    transform: translate(-50%, -50%) scale(0.3) rotate(0deg);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(0.85) rotate(140deg);
+    opacity: 0;
+  }
+}
+.fizi-float {
+  animation: fizi-float 3.2s ease-in-out infinite;
+}
+.fizi-breathe {
+  animation: fizi-breathe 3.2s ease-in-out infinite;
+}
+.fizi-shadow {
+  transform-origin: 90px 168px;
+  animation: fizi-shadow 3.2s ease-in-out infinite;
+}
+.fizi-orbit {
+  animation: fizi-spin 6s linear infinite;
+}
+.fizi-orbit-fast {
+  animation: fizi-spin 1.6s linear infinite;
+}
+.fizi-particles {
+  animation: fizi-spin 2.4s linear infinite;
+}
+.fizi-dot {
+  animation: fizi-dot 1.2s ease-in-out infinite;
+}
+.fizi-dot-2 {
+  animation-delay: 0.15s;
+}
+.fizi-dot-3 {
+  animation-delay: 0.3s;
+}
+.fizi-bounce {
+  animation: fizi-bounce 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fizi-star {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  line-height: 1;
+  animation: fizi-star 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  text-shadow: 0 0 1px rgba(23, 23, 23, 0.35), 0 0 8px rgba(168, 224, 0, 0.55);
+}
+.fizi-glow {
+  box-shadow: 0 0 0 1px rgba(168, 224, 0, 0.45), 0 8px 28px rgba(168, 224, 0, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fizi-float,
+  .fizi-breathe,
+  .fizi-shadow,
+  .fizi-orbit,
+  .fizi-orbit-fast,
+  .fizi-particles,
+  .fizi-dot,
+  .fizi-bounce,
+  .fizi-star {
+    animation: none !important;
+  }
+}

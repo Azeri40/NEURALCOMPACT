@@ -1,0 +1,24 @@
+server:
+  port: ${SCORE_SERVICE_PORT:8082}
+
+spring:
+  application:
+    name: score-service
+  sql:
+    init:
+      mode: always
+
+compactai:
+  storage:
+    data-dir: ${COMPACTAI_DATA_DIR:${user.home}/CompactAI/data}
+    database-file: scores.db
+  jwt:
+    # Must match the user-service secret so its tokens verify here.
+    secret: ${COMPACTAI_JWT_SECRET:dev-only-secret-change-me-in-production-0123456789}
+    issuer: compactai
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,97 @@
+server:
+  port: ${GATEWAY_PORT:8080}
+
+services:
+  user: ${USER_SERVICE_URL:http://localhost:8081}
+  score: ${SCORE_SERVICE_URL:http://localhost:8082}
+  research: ${RESEARCH_SERVICE_URL:http://127.0.0.1:8083}
+
+compactai:
+  edge:
+    # Shared secret of the Vercel proxy function. Unset = the public site cannot reach this computer.
+    proxy-key: ${COMPACTAI_PROXY_KEY:}
+    requests-per-minute: ${COMPACTAI_EDGE_RPM:240}
+    auth-per-minute: ${COMPACTAI_EDGE_AUTH_RPM:20}
+    fizi-per-minute: ${COMPACTAI_EDGE_FIZI_RPM:8}
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: user-service
+              uri: ${services.user}
+              predicates:
+                - Path=/api/auth/**,/api/users/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: user-service
+                    fallbackUri: forward:/fallback/user-service
+
+            - id: score-service
+              uri: ${services.score}
+              predicates:
+                - Path=/api/scores/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: score-service
+                    fallbackUri: forward:/fallback/score-service
+
+            # Fizi answers stream as Server-Sent Events: no circuit-breaker time limit on this route.
+            - id: research-stream
+              uri: ${services.research}
+              predicates:
+                - Path=/api/fizi/conversations/*/messages
+              filters:
+                - RewritePath=/api/(?<rest>.*), /${rest}
+
+            # Everything else under /api: the research API (former Python backend), path-compatible.
+            - id: research-service
+              uri: ${services.research}
+              order: 100
+              predicates:
+                - Path=/api/**
+              filters:
+                - RewritePath=/api/(?<rest>.*), /${rest}
+                - name: CircuitBreaker
+                  args:
+                    name: research-service
+                    fallbackUri: forward:/fallback/research-service
+
+          globalcors:
+            cors-configurations:
+              "[/api/**]":
+                allowed-origin-patterns:
+                  - http://localhost:*
+                  - http://127.0.0.1:*
+                  - https://*.github.io
+                  - https://compactai.vercel.app
+                allowed-methods: [GET, POST, PUT, DELETE, OPTIONS]
+                allowed-headers: ["*"]
+                max-age: 3600
+
+resilience4j:
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 10s
+    instances:
+      research-service:
+        timeout-duration: 150s # agent chat may take up to the agent timeout
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 20
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

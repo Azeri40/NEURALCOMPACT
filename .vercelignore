@@ -1,0 +1,12 @@
+# Upload only what the static site and its /api proxy need. Everything else stays on this computer.
+/*
+!/api
+!/src
+!/public
+!/index.html
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/vite.config.ts
+!/vercel.json
+/src/__tests__

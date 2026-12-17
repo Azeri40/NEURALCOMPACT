@@ -1,0 +1,26 @@
+server:
+  port: ${USER_SERVICE_PORT:8081}
+
+spring:
+  application:
+    name: user-service
+  sql:
+    init:
+      mode: always
+
+compactai:
+  storage:
+    # Everything this service writes lives here, e.g. C:\Users\<you>\CompactAI\data
+    data-dir: ${COMPACTAI_DATA_DIR:${user.home}/CompactAI/data}
+    database-file: users.db
+    registrations-file: registrations.csv
+  jwt:
+    secret: ${COMPACTAI_JWT_SECRET:dev-only-secret-change-me-in-production-0123456789}
+    ttl: 7d
+    issuer: compactai
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

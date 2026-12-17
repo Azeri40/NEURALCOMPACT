@@ -58,3 +58,32 @@ hf_cache/
 /backup/
 /backups/
 backup_log.csv
+
+# --- CompactAI full-stack app (React, Spring Boot, Python bridge, Vercel) ---
+node_modules/
+backend/**/target/
+
+# --- Python components (Ali) — PDF §12 ---
+team17*.conf
+*.pyc
+envs/*/
+# Scientific artifacts and large data never go into git
+datasets/**/*.parquet
+datasets/**/*.csv
+/logs/
+*.out
+# Local backups and their logs
+# Editors / OS
+
+# Local launcher state (PIDs, logs, generated secrets)
+/.run/
+
+# Vercel CLI link + pulled env files (contain tokens)
+.vercel/
+.env.local
+.env.*.local
+
+# Local scratch figures / course documents
+/fig*.png
+/*.pdf
+!.env.example

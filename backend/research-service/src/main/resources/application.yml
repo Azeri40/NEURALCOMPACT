@@ -1,0 +1,63 @@
+server:
+  port: ${RESEARCH_SERVICE_PORT:8083}
+  # Only the gateway (and the lab computer itself) may reach this service.
+  address: ${RESEARCH_SERVICE_ADDRESS:127.0.0.1}
+  error:
+    whitelabel:
+      enabled: false
+  tomcat:
+    max-swallow-size: 1MB
+    max-http-form-post-size: 64KB
+
+spring:
+  application:
+    name: research-service
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    async:
+      request-timeout: -1
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: always
+    deserialization:
+      fail-on-unknown-properties: true # requests are strict, like the former Pydantic models
+    serialization:
+      write-dates-as-timestamps: false
+  sql:
+    init:
+      mode: never
+
+# Environment variables keep the names of the former Python backend, e.g.
+# COMPACTAI_MODE, COMPACTAI_TEAM_DIR, COMPACTAI_AGENT_MODE, COMPACTAI_GATEWAY_MODE, COMPACTAI_API_TOKEN.
+compactai:
+  mode: ${COMPACTAI_MODE:local}
+  data-dir: ${COMPACTAI_DATA_DIR:${user.home}/CompactAI/data}
+  jwt:
+    secret: ${COMPACTAI_JWT_SECRET:dev-only-secret-change-me-in-production-0123456789}
+    ttl: 7d
+    issuer: compactai
+
+springdoc:
+  api-docs:
+    path: /openapi.json
+  swagger-ui:
+    path: /docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    root: INFO
+    org.springframework.security: WARN
