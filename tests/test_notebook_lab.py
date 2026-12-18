@@ -7,6 +7,13 @@ from backend.lab import app as lab
 from backend.lab import jobs
 from backend.lab.catalog import FILES, normalize, notebook
 
+# The notebooks over 1 MB and the dataset CSVs are kept out of git (repo size and data rules),
+# so these tests only run in a full local copy of the project archive.
+pytestmark = pytest.mark.skipif(
+    not all(notebook(k).exists() and FILES[k] for k in FILES),
+    reason="device notebooks and datasets/ CSVs are not in the repo",
+)
+
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
