@@ -14,6 +14,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+lab = ["torch>=2.3", "scikit-learn>=1.4", "matplotlib>=3.8", "fastapi>=0.115",
+       "uvicorn>=0.30", "httpx>=0.27", "pydantic>=2.7"]
 # Neural model training (PyTorch) and experiment runners. Heavy: not needed for the web API in demo mode.
 train = ["torch>=2.3", "scipy>=1.11"]  # scipy: Welch t-test in the ablation table T5
 # Classical baselines M1a Polynomial Ridge / M1b LightGBM (fitting only; Poly Ridge predicts with numpy).

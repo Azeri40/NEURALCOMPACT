@@ -58,3 +58,7 @@ hf_cache/
 /backup/
 /backups/
 backup_log.csv
+/node_modules/
+
+.nc-env/
+.nc-tools/

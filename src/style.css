@@ -1,0 +1,91 @@
+@import '@fontsource-variable/manrope';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace;
+
+  --color-lime: #d5eb55;
+  --color-lime-soft: #eaf59c;
+  --color-sun: #f5dc65;
+  --color-sun-pale: #fff5cf;
+  --color-canvas: #fafaf7;
+  --color-ink: #171717;
+  --color-mute: #6b6b6b;
+  --color-line: #e7e7e1;
+  --color-silver: #d9dbd6;
+  --color-graphite: #2b2d2f;
+
+  --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  ::selection {
+    background: var(--color-lime);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[1360px] px-5 sm:px-8 lg:px-12;
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-mute;
+  }
+  .display {
+    @apply font-semibold tracking-[-0.045em] leading-[0.95];
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition-colors placeholder:text-mute/70 focus:border-ink/40;
+  }
+  .hairline {
+    @apply border-line;
+  }
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-all duration-300 ease-out-quart disabled:cursor-not-allowed disabled:opacity-40;
+}
+@utility btn-ink {
+  @apply btn bg-ink text-white not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-black;
+}
+@utility btn-lime {
+  @apply btn bg-lime text-ink not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-[#cbe23f];
+}
+@utility btn-ghost {
+  @apply btn border border-ink/15 bg-white text-ink not-disabled:hover:border-ink/40;
+}
+
+/* Subtle dotted "wafer" texture used sparingly behind visuals */
+.dot-grid {
+  background-image: radial-gradient(rgba(23, 23, 23, 0.11) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
