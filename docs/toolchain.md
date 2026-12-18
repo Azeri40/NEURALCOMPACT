@@ -94,6 +94,18 @@ it), `--skip-benchmark` (parity only, no BSIM-CMG needed). The exit code is non-
 parity check fails. OpenVAF needs a few minutes for a 3×64 network; the model is compiled once
 per command.
 
+A model trained outside the pipeline (for example in a notebook), with its own Verilog-A file
+(module ports `d, g, s`, drain current as `I(d, s) <+`):
+
+```powershell
+python -m neuralcompact.spice.verify_external --va model.va --predict my_predict.py:predict
+```
+
+`predict(X)` takes an N×2 float64 array (Vgs, Vds in volts) and returns the drain current in A,
+usually by loading the checkpoint and calling the model in float64. It runs the same ngspice DC
+parity check (default grid Vgs 0–0.8 V, Vds −0.2–0.8 V; change with `--vgs` / `--vds START STOP
+POINTS`) and the same benchmark, and writes `runs/verify-ext-<module>-<time>/`.
+
 The benchmark alone (on an existing `model.va`):
 
 ```powershell
