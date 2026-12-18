@@ -1,0 +1,241 @@
+% Compile with xelatex (needed for the Azerbaijani letters in author names).
+\documentclass[conference]{IEEEtran}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{NeuralCompact: Physics-Structured Neural Compact Models\\with Verified Verilog-A Export for SPICE}
+
+\author{\IEEEauthorblockN{Tural Usubov, Əli Hüseynli, Polad İbrahimli, Samur Eyyubov, Ruslan Sadıqov}
+\IEEEauthorblockA{AI Academy Deep Learning Final Project, Team 17}}
+
+\maketitle
+
+\begin{abstract}
+Compact models let circuit simulators evaluate devices quickly, but writing a physics-based model for every new device takes years. We present NeuralCompact, a workflow that trains small physics-structured neural networks on device data, exports them to Verilog-A, compiles them with OpenVAF and checks them inside ngspice. Physical constraints are built into the network output rather than added as loss penalties: for the main model, a gate-all-around (GAA) nanosheet FET, the drain current is $I_{ds}=(R/3)\tanh(V_{ds}/V_{lin})\,I_0\,e^{\log g}$, which makes $I_{ds}(V_{ds}=0)=0$ and the current sign exact. On TCAD data the GAA model reaches a held-out log-RMSE of 0.0243 decades with 1{,}826 parameters, and transfer learning with 20\% of a new geometry's data outperforms training from scratch on all three reported geometries. The exported model matches PyTorch in ngspice to a maximum relative error of $5.41\times10^{-9}$ over 8{,}181 bias points and converged in all 50 randomized stress scenarios, as did the BSIM-CMG reference. The same workflow covers six further devices (planar MOSFET, TFT, MTJ, ReRAM, FeRAM, GaN RF amplifier); all 21 exported variants pass a $10^{-6}$ simulator-parity limit. A tool-restricted LLM agent and a results service report only numbers recorded in run artifacts.
+\end{abstract}
+
+\begin{IEEEkeywords}
+compact modeling, neural networks, physics-informed machine learning, Verilog-A, SPICE, gate-all-around FET, transfer learning
+\end{IEEEkeywords}
+
+\section{Introduction}
+Every transistor in a circuit simulation is represented by a compact model: a closed-form function from terminal voltages to currents and charges. Standard models such as BSIM-CMG~\cite{duarte2015bsimcmg} encode decades of device physics, and building an equivalent model for an emerging device (GAA nanosheets, ferroelectric or resistive memories) is slow and requires deep expertise~\cite{li2024overview}. Neural networks can learn the current--voltage map directly from TCAD or measured data~\cite{zhang2017ann,kam2021dl}, and recent work has shown that neural transistor models can be used in full SPICE flows~\cite{tung2023nnbsim,novkin2026stdcell,novkin2026fefet}.
+
+Two problems limit their use. First, an unconstrained network can violate basic physics, for example by producing current at zero drain bias or non-smooth derivatives that break the simulator's Newton iteration~\cite{guo2023autopinn}. Second, a model that looks accurate in Python must behave identically after being translated to Verilog-A and compiled for a simulator; this step is often not verified quantitatively.
+
+This work addresses both. Our contributions are:
+\begin{itemize}
+\item physics-structured output layers that make zero-bias current and current direction exact by construction, applied to seven device types;
+\item a transfer-learning protocol that adapts a base model to new device variants with 20--50\% of their data;
+\item an automatic verification chain: Verilog-A export, OpenVAF compilation, ngspice parity at $\le10^{-6}$, and a speed and convergence benchmark against BSIM-CMG with a 50-scenario stress set;
+\item a reproducible workflow in which every reported number is read from a saved run artifact, including answers produced by an LLM agent.
+\end{itemize}
+Neural compact modeling itself is not new~\cite{zhang2017ann,tung2023nnbsim}; the contribution is the combination of constraint templates, cross-device transfer and built-in simulator verification.
+
+\section{Related Work}
+\textbf{Neural compact models.} Zhang and Chan~\cite{zhang2017ann} studied network design choices for compact models of generic transistors. Kam~\cite{kam2021dl} used a small network to improve a physics-based model and noted that it can be written in Verilog-A. Tung and Hu~\cite{tung2023nnbsim} proposed a neural BSIM framework covering currents, charges, variability and circuit simulation. Novkin and Amrouch~\cite{novkin2026stdcell} used neural models of a 3~nm nanosheet for standard-cell library characterization against BSIM-CMG, and Novkin \emph{et al.}~\cite{novkin2026fefet} built a neural FeFET model from measured data for SPICE. Li \emph{et al.}~\cite{li2024overview} review machine-learning-assisted compact modeling.
+
+\textbf{Physics in neural models.} Physics-informed neural networks~\cite{raissi2019pinn} add physical laws to the loss. For devices, Guo \emph{et al.}~\cite{guo2023autopinn} combined physics information with automatic architecture search on a GAA transistor to obtain smooth, monotonic models. We instead place the key constraints in the output layer, so they hold exactly rather than approximately. For the dynamic MTJ device we use neural ordinary differential equations~\cite{chen2018node}.
+
+\textbf{Toolchain.} Open-source Verilog-A compilation~\cite{kuthe2020verilogae} and the OSDI interface allow compiled models to be loaded into ngspice~\cite{ngspice}; we use OpenVAF-Reloaded~\cite{openvafr}. The BSIM-CMG reference uses the ASAP7 7~nm predictive card~\cite{clark2016asap7}.
+
+\section{Method}
+\subsection{Physics-structured GAA model}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/arch_gaa.png}
+\caption{PiMLP\_GAA architecture. Geometry and bias inputs feed a 32--32--16 MLP; the physics output layer multiplies $e^{\log g}$ by $(R/3)\tanh(V_{ds}/V_{lin})I_0$, so $I_{ds}(V_{ds}=0)=0$ exactly.}
+\label{fig:arch}
+\end{figure*}
+The model (Fig.~\ref{fig:arch}) takes $V_{gs}$, $V_{ds}$ and the geometry $(L_g, R, t_{ox})$. The network input is $x=[V_{gs}/0.5,\ |V_{ds}|/0.5,\ \ln(1+|V_{ds}|/0.05)/3,\ \tilde L_g,\ \tilde R,\ \tilde t_{ox}]$, where $\tilde\cdot$ denotes the normalized geometry and $|V_{ds}|$ is smoothed as $\sqrt{V_{ds}^2+10^{-8}}$. A 6--32--32--16--1 MLP (tanh, SiLU, SiLU) gives $h(x)$ and
+\begin{align}
+\log g &= 18\tanh\!\left(h/18\right) - 5,\\
+I_{ds} &= \frac{R}{3}\,\tanh\!\left(\frac{V_{ds}}{V_{lin}}\right) I_0\, e^{\log g},
+\end{align}
+with $I_0=10^{-5}$~A and a learned $V_{lin}=\mathrm{softplus}(\theta)+0.01$. The $\tanh(V_{ds}/V_{lin})$ factor is zero at $V_{ds}=0$ and odd in $V_{ds}$, so zero-bias current and current direction are exact. The soft bound on $\log g$ keeps the exponent finite without a hard clamp, preserving smoothness for Newton iterations. The model has 1{,}826 trainable parameters.
+
+\subsection{Other devices}
+The same recipe (physics-structured output, base training, transfer) is applied to a planar MOSFET family with I--V and C--V (PiMLP\_CMOS), a thin-film transistor (PiMLP\_TFT), an MTJ (spherical neural ODE plus a conditional spline flow for stochastic switching), ReRAM (PiRNN), HfO$_2$ FeRAM (PiGRU) and a GaN RF power amplifier (phase-equivariant TCN).
+
+\subsection{Training and transfer learning}
+Each base model is trained on one device and evaluated on a held-out split. For each target device we compare five settings on the same held-out data: zero-shot (base weights), transfer learning (fine-tuning from base weights) with 50\% and 20\% of the target data, and training from scratch on the same 50\% and 20\%. Current is evaluated in the log domain (log-RMSE in decades) because it spans several decades.
+
+\subsection{Verilog-A export and simulator verification}
+Each trained network is written as unrolled Verilog-A with every weight as a full-precision literal and the input normalization inside the module. OpenVAF compiles it to an OSDI library that ngspice loads. Three checks follow:
+\begin{enumerate}
+\item \emph{DC parity}: the compiled model is swept in ngspice over a bias grid and compared point by point with the float64 PyTorch model; it passes if the maximum relative error is $\le10^{-6}$.
+\item \emph{Circuit benchmark}: the neural model and BSIM-CMG run the same netlists with the same options: DC $I_d$--$V_g$ ($V_d=0.05$ and 0.7~V), DC $I_d$--$V_d$ (five $V_g$), an inverter with a 20~k$\Omega$ / 1~fF load (DC and transient), and 11- and 21-stage ring oscillators. Each circuit runs once cold and ten more times; we report the median and IQR of ngspice analysis time.
+\item \emph{Stress set}: 50 seeded random transient scenarios ($V_{DD}\in[0.5,0.9]$~V, time step 0.5--5~ps, random initial voltages, reltol $10^{-3}$ or $10^{-4}$).
+\end{enumerate}
+A run converges if ngspice exits without ``timestep too small'', ``no convergence'' or ``singular matrix'' messages and the output has no NaN. For stateful devices (ReRAM, FeRAM, GaN TCN) parity is checked at sampled operating points with a control deck.
+
+\subsection{Grounded agent and run records}
+Experiments write immutable run records (configuration, data source, metrics, artifacts). A tool-restricted LLM agent can only call listing, description, run and lookup tools, and a post-check flags any number in its answer that does not appear in a tool result. A local assistant (Gemma via Ollama) can only retrain a registered notebook on a validated upload or look up recorded results.
+
+\section{Experimental Setup}
+\textbf{Data.} GAA: 17 TCAD devices over $(L_g,R,t_{ox})$; the base device $(15, 3, 1)$~nm has $I_{on}=23.62$~$\mu$A and $I_{off}=7.89\times10^{-10}$~A. MOSFET: seven instances (45~nm tt/ff/ss/125\,$^\circ$C, 40, 15, 7~nm). TFT: six devices. MTJ: 18 trajectories and 9{,}600 switching events. ReRAM: three filament widths. FeRAM: ten frequencies. GaN: APA/DPA 200~MHz captures. No measured silicon is used; accuracy means agreement with the reference data.
+
+\textbf{Tools.} PyTorch on CPU; ngspice~47; OpenVAF-Reloaded 20260616-101; BSIM-CMG 111.2.1 with the ASAP7 \texttt{nmos\_rvt} card ($L=21$~nm, NFIN$=3$); one Windows laptop (Intel, 20 logical CPUs).
+
+\textbf{Provenance.} Model results come from the saved outputs of the device notebooks. The GAA simulator results come from run \url{verify-ext-pimlp_gaa_base_Lg15_R3_tox1-20261218-194416}, and the all-device parity results from \url{runs/spice-checks/summary.csv}.
+
+\section{Results}
+\subsection{GAA base model}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/gaa_base_fit.png}
+\caption{GAA base device $(15,3,1)$~nm. Left: test error during training. Middle: transfer curves (solid TCAD, dashed model). Right: output curves.}
+\label{fig:base}
+\end{figure*}
+On the held-out test set the base model reaches a log-RMSE of 0.0243 decades ($R^2=0.99972$) and a linear RMSE of 0.151~$\mu$A ($R^2=0.99955$), with $\max|I_{ds}(V_{ds}=0)|=0$~A (Fig.~\ref{fig:base}). Table~\ref{tab:fom} compares figures of merit.
+
+\begin{table}[t]
+\centering
+\caption{GAA base device figures of merit}
+\label{tab:fom}
+\begin{tabular}{lcc}
+\toprule
+FoM & TCAD & PiMLP\_GAA \\
+\midrule
+$V_{th,sat}$ (V) & 0.1288 & 0.1275 \\
+$V_{th,lin}$ (V) & 0.1300 & 0.1260 \\
+SS (mV/dec) & 61.52 & 62.88 \\
+$I_{on}$ ($\mu$A) & 23.62 & 23.50 \\
+$I_{off}$ (nA) & 0.789 & 0.943 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Transfer to new GAA geometries}
+\begin{table}[t]
+\centering
+\caption{GAA transfer, held-out log-RMSE (decades)}
+\label{tab:transfer}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccc}
+\toprule
+$(L_g,R,t_{ox})$ nm & ZS & TL50 & SC50 & TL20 & SC20 \\
+\midrule
+(15, 2, 1) & 0.5815 & 0.0538 & 0.3242 & 0.0498 & 0.4779 \\
+(15, 5, 1) & 0.3924 & 0.0201 & 0.8097 & 0.0207 & 0.7996 \\
+(10, 5, 1.5) & 0.9943 & 0.0293 & 0.5424 & 0.0520 & 0.5640 \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize ZS zero-shot; TL transfer; SC scratch; 50/20 = \% of target data.}
+\end{tabular}
+\end{table}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/gaa_transfer.png}
+\caption{Held-out test error vs.\ epoch for three target geometries: transfer learning (50\%, 20\%) vs.\ training from scratch, with the zero-shot level.}
+\label{fig:transfer}
+\end{figure*}
+Table~\ref{tab:transfer} and Fig.~\ref{fig:transfer} show that fine-tuning from the base model with 20\% of the target data gives lower error than training from scratch with the same data on all three geometries. Transfer to all 16 target geometries took 11.0~s on CPU.
+
+\subsection{Other devices}
+\begin{table}[t]
+\centering
+\caption{Other devices (held-out test results)}
+\label{tab:devices}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{p{1.25cm}p{3.3cm}p{3.0cm}}
+\toprule
+Device & Base model & Transfer example \\
+\midrule
+MOSFET & log-RMSE 0.0322 dec; $C_{gg}$ error 1.87\% & 7~nm: TL50 0.0590 vs SC50 0.2667 dec \\
+TFT & transfer log-RMSE 0.3586 dec; output $R^2$ 0.9985 & B1, $L$=5\,$\mu$m: TL50 0.3331 vs SC50 1.3669 dec \\
+MTJ & unseen currents, $R(t)$ $R^2$ 0.99233 (static MLP 0.04552) & zero-shot $D$=32~nm: $R^2$ 0.99372 \\
+ReRAM & log10-RMSE 0.2122 dec & $W$=15~nm: TL50 0.2067 vs SC50 0.4213 dec \\
+FeRAM & $P$-RMSE 0.442 $\mu$C/cm$^2$ & 1000~Hz $P$-$R^2$: TL50 0.99949 vs SC50 0.60093 \\
+GaN PA & NMSE $-30.33$~dB; ACPR error 0.17~dB & DPA NMSE: TL $-26.06$ vs SC $-19.04$~dB \\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:devices} summarizes the remaining devices. In every transfer case listed, fine-tuning from the base model outperforms training from scratch on the same data.
+
+\subsection{Simulator parity}
+The exported GAA base model matches the float64 PyTorch model in ngspice with a maximum relative error of $5.41\times10^{-9}$ over 8{,}181 bias points ($V_{gs}$ 0--0.8~V $\times$ $V_{ds}$ $-0.2$--0.8~V), well below the $10^{-6}$ limit. Across all devices, the 21 project-trained exported variants pass the parity check (Table~\ref{tab:parity}).
+
+\begin{table}[t]
+\centering
+\caption{ngspice parity of all exported variants (limit $10^{-6}$, max difference over peak reference)}
+\label{tab:parity}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+Device & Variants & Test & Worst error \\
+\midrule
+GAA & 3 & DC + AC + transient & $7.06\times10^{-11}$ \\
+MOSFET & 4 & DC + AC + transient & $7.79\times10^{-8}$ \\
+TFT & 3 & DC + transient & $4.56\times10^{-11}$ \\
+MTJ & 1 & transient $R(t)$ & $2.00\times10^{-9}$ \\
+ReRAM & 3 & operating points & $6.54\times10^{-10}$ \\
+FeRAM & 2 & operating points & $2.79\times10^{-11}$ \\
+GaN PA & 2 & operating points & $6.71\times10^{-11}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Circuit benchmark and convergence}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/spice_benchmark.png}
+\caption{ngspice analysis time (median of 10 runs; error bars $\pm$IQR/2) for the GAA neural model and BSIM-CMG on the same netlists.}
+\label{fig:bench}
+\end{figure}
+\begin{table}[t]
+\centering
+\caption{Circuit benchmark, median (IQR) analysis time in s}
+\label{tab:bench}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+Circuit & PiMLP\_GAA & BSIM-CMG & BSIM/NN \\
+\midrule
+DC $I_d$--$V_g$ & 0.0374 (0.0095) & 0.0495 (0.0322) & 1.32 \\
+DC $I_d$--$V_d$ & 0.0701 (0.0303) & 0.0868 (0.0190) & 1.24 \\
+Inverter DC & 0.1252 (0.0744) & 0.0686 (0.0112) & 0.55 \\
+Inverter tran. & 0.4525 (0.6206) & 1.1023 (0.6572) & 2.44 \\
+RO, 11 stages & 2.419 (1.115) & 1.785 (0.651) & 0.74 \\
+RO, 21 stages & 2.151 (0.551) & 1.998 (0.693) & 0.93 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Both models converged in every run of every circuit (11/11) and in all 50 stress scenarios. The neural model was faster on the DC sweeps and the inverter transient and slower on the inverter DC and the ring oscillators (Table~\ref{tab:bench}, Fig.~\ref{fig:bench}); given the IQRs, the two models run at a comparable cost on this machine. The ring-oscillator frequencies were 2.94 vs.\ 3.06~GHz (11 stages) and 1.54 vs.\ 1.60~GHz (21 stages) for the neural and BSIM-CMG models; they differ because the two models describe different devices.
+
+\subsection{Software and agent}
+The results service passed 313 tests with 93.0\% backend coverage, and its API met the 300~ms p95 target on two team runs (highest p95 293.1~ms). An evaluation set for the agent was not run.
+
+\section{Discussion and Limitations}
+\textbf{Different reference devices.} The BSIM-CMG benchmark uses an ASAP7 FinFET card, whereas the neural model is a GAA device; the comparison measures simulator cost and robustness, not accuracy on one device. \textbf{Source--drain symmetry.} PiMLP\_GAA uses $V_{gs}$ and $|V_{ds}|$, so it is not exactly symmetric under source--drain exchange; a symmetric form such as $I_{ds}=V_{ds}\,e^{h_{sym}(V_{gs},V_{gd})}$ would guarantee this. \textbf{Data.} There is no measured silicon, the GAA data covers 17 geometries at one temperature, and one base device anchors the transfer study. \textbf{Stateful devices.} ReRAM, FeRAM and GaN models are verified at sampled operating points; standalone transient simulation of these three is not supported. \textbf{Not measured.} DIBL for GAA, an agent evaluation set and independent re-runs by a second member. \textbf{Timing.} Benchmarks ran on one laptop and are relative.
+
+\section{Conclusion}
+Small physics-structured networks (674 to 9{,}996 parameters among the exported models with a reported size) fit seven different devices, adapt to new variants with 20--50\% of the data better than training from scratch, and run in ngspice with the same results as in Python: the GAA model matches to $5.41\times10^{-9}$ and converged in all stress scenarios, and all 21 exported variants pass the $10^{-6}$ parity limit. Future work: a source--drain symmetric GAA form, a p-type model for CMOS circuits, the agent evaluation and independent reproduction.
+
+\section*{Code and Data Availability}
+Code, notebooks, run records and verification scripts are in the team repository (NEURALCOMPACT). The GAA simulator check is reproduced with \texttt{python -m neuralcompact.spice.verify\_external} and the all-device check with \texttt{python -m neuralcompact.spice.notebooks}.
+
+\begin{thebibliography}{99}
+\bibitem{duarte2015bsimcmg} J.~P. Duarte, S.~Khandelwal, A.~Medury, C.~Hu, P.~Kushwaha, H.~Agarwal, A.~Dasgupta, and Y.~S. Chauhan, ``BSIM-CMG: Standard FinFET compact model for advanced circuit design,'' in \emph{Proc. ESSCIRC}, 2015, doi: 10.1109/ESSCIRC.2015.7313862.
+\bibitem{li2024overview} X.-F. Li \emph{et al.}, ``Overview of emerging semiconductor device model methodologies: From device physics to machine learning engines,'' \emph{Fundamental Research}, 2024, doi: 10.1016/j.fmre.2024.01.010.
+\bibitem{zhang2017ann} L.~Zhang and M.~Chan, ``Artificial neural network design for compact modeling of generic transistors,'' \emph{J. Comput. Electron.}, vol.~16, pp.~825--832, 2017, doi: 10.1007/s10825-017-0984-9.
+\bibitem{kam2021dl} H.~Kam, ``Deep learning assisted compact modeling of nanoscale transistor,'' arXiv:2107.06167, 2021.
+\bibitem{tung2023nnbsim} C.-T. Tung and C.~Hu, ``Neural network-based BSIM transistor model framework: Currents, charges, variability, and circuit simulation,'' \emph{IEEE Trans. Electron Devices}, 2023, doi: 10.1109/TED.2023.3244901.
+\bibitem{novkin2026stdcell} R.~Novkin and H.~Amrouch, ``NN-based transistor modeling for ultra-fast SPICE simulation and standard cell library characterization,'' arXiv:2610.31024, 2026.
+\bibitem{novkin2026fefet} R.~Novkin, S.~Thomann, and H.~Amrouch, ``NN-based FeFET compact modeling for SPICE simulation,'' arXiv:2611.06127, 2026.
+\bibitem{guo2023autopinn} G.-X. Guo, H.-L. You, C.~Li, Z.-G. Tang, and O.-W. Li, ``A physics-informed automatic neural network generation framework for emerging device modeling,'' \emph{Micromachines}, vol.~14, no.~6, p.~1150, 2023, doi: 10.3390/mi14061150.
+\bibitem{raissi2019pinn} M.~Raissi, P.~Perdikaris, and G.~E. Karniadakis, ``Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations,'' \emph{J. Comput. Phys.}, 2019, doi: 10.1016/j.jcp.2018.10.045.
+\bibitem{chen2018node} R.~T.~Q. Chen, Y.~Rubanova, J.~Bettencourt, and D.~Duvenaud, ``Neural ordinary differential equations,'' in \emph{Proc. NeurIPS}, 2018, arXiv:1806.07366.
+\bibitem{kuthe2020verilogae} P.~Kuthe, M.~Müller, and M.~Schröter, ``VerilogAE: An open source Verilog-A compiler for compact model parameter extraction,'' \emph{IEEE J. Electron Devices Soc.}, 2020, doi: 10.1109/JEDS.2020.3023165.
+\bibitem{ngspice} ngspice: open source mixed-signal circuit simulator, \url{https://ngspice.sourceforge.io/}.
+\bibitem{openvafr} OpenVAF-Reloaded Verilog-A compiler, \url{https://github.com/arpadbuermen/OpenVAF}.
+\bibitem{clark2016asap7} L.~T. Clark, V.~Vashishtha, L.~Shifren, A.~Gujja, S.~Sinha, B.~Cline, C.~Ramamurthy, and G.~Yeric, ``ASAP7: A 7-nm finFET predictive process design kit,'' \emph{Microelectronics J.}, 2016, doi: 10.1016/j.mejo.2016.04.006.
+\end{thebibliography}
+
+\end{document}
