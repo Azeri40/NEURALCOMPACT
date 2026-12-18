@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 import subprocess
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -39,8 +40,12 @@ def _skip(reason: str) -> dict[str, Any]:
 def spice_dc_parity(va_text: str, params: dict[str, Any], input_names: list[str],
                     output_names: list[str], export_cfg: dict[str, Any],
                     sweep: dict[str, list[float]], rtol: float = 1e-6,
-                    timeout: float = 120.0) -> dict[str, Any]:
+                    timeout: float = 120.0,
+                    predict: Callable[[np.ndarray], np.ndarray] | None = None) -> dict[str, Any]:
     """``sweep`` maps each input to ``[start, stop, points]`` (the template's ``data.sweep``).
+
+    ``predict`` (X[N, inputs] -> currents[N, outputs]) replaces ``numpy_predict(params)`` for
+    models trained outside this pipeline, e.g. a notebook model (see ``verify_external``).
 
     Error per output = max |I_spice - I_python| / peak |I_python|, the same measure as
     ``check_parity``, so tiny off-state currents don't inflate it.
@@ -104,7 +109,7 @@ def spice_dc_parity(va_text: str, params: dict[str, Any], input_names: list[str]
 
     # Columns: sweep scale, then vecs in order. Read the bias back rather than trusting the grid.
     X = table[:, 1:1 + len(input_names)]
-    y_py = numpy_predict(params)(X)
+    y_py = np.asarray((predict or numpy_predict(params))(X), dtype=float).reshape(len(X), -1)
     errors = {}
     for k, (name, (j, _)) in enumerate(measured.items()):
         i_spice = -table[:, 1 + len(input_names) + k]  # source current is + into its + node
