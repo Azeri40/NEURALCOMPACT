@@ -234,7 +234,11 @@ def launch():
         raise RuntimeError("No free site port. Close the previous Lab window and retry.")
     url = f"http://127.0.0.1:{port}"
     sys.path.insert(0, str(ROOT))
+    from backend.knowledge import search
     from backend.lab.app import app
+
+    print("Indexing notebooks and datasets for Fizi...", flush=True)
+    search.build()
 
     def ready():
         for _ in range(80):
