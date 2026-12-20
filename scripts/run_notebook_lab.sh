@@ -9,4 +9,5 @@ fi
 if ! compgen -G 'runs/notebooks/*/record.json' >/dev/null; then
     python3 -m backend.lab.jobs
 fi
+python3 -m backend.knowledge.search
 exec python3 -m uvicorn backend.lab.app:app --host 127.0.0.1 --port 3000

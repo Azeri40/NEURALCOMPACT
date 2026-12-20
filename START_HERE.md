@@ -88,6 +88,7 @@ All 54 reports meet the 1e-6 limit for maximum absolute error divided by peak ab
 | src/, public/, package*.json, vite.config.ts | Current React and Vite website, assets and dependency lock |
 | dist/, preview_site.py, preview/ | Production build and read-only demonstration |
 | backend/lab/ | FastAPI local lab, Fizi tools, training worker and simulator |
+| backend/knowledge/ | Fizi retrieval (RAG): SQLite FTS5/BM25 index of the notebooks and datasets. The launchers refresh it; by hand: `python -m backend.knowledge.search` |
 | neuralcompact/ | Model implementation, export conversion and verification |
 | datasets/, retraining-tests/ | Project inputs and modified test data |
 | docs/architectures/, docs/, output/, root PDF | Device diagrams, technical notes and team plans |
